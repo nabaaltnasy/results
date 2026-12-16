@@ -1,383 +1,440 @@
 
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
-
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#79502f">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#2457d6">
+    <meta name="description" content="Natijati PRO - منصة النتائج الأكاديمية">
+    <title>Natijati PRO | منصة النتائج</title>
 
-  <title>Student Results PRO | نتائج الطلاب</title>
-
-  <link rel="stylesheet" href="style.css">
-
-  <script src="https://www.gstatic.com/firebasejs/12.5.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/12.5.0/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/12.5.0/firebase-firestore-compat.js"></script>
-
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="style.css?v=1.0.0">
 </head>
 
 <body>
 
-  <header class="topbar">
+<header class="topbar">
+    <a class="brand" href="#">
+        <span class="brand-mark">N</span>
+        <span>
+            <b>Natijati PRO</b>
+            <small>منصة النتائج الأكاديمية</small>
+        </span>
+    </a>
 
-    <div class="brand">
-      <span class="brand-mark">SR</span>
+    <div class="top-actions">
+        <span id="connectionState" class="connection">
+            <i></i> متصل
+        </span>
 
-      <div>
-        <b>Student Results PRO</b>
-        <small>نظام إدارة نتائج الطلاب</small>
-      </div>
+        <button id="logoutBtn" class="btn btn-light hidden">
+            تسجيل الخروج
+        </button>
     </div>
+</header>
 
-    <span id="connectionState" class="status">جاهز</span>
+<main class="container">
 
-  </header>
+    <!-- شاشة تسجيل الدخول -->
+    <section id="authView" class="auth-layout">
 
-  <main class="container">
+        <div class="welcome-panel">
+            <span class="eyebrow">بوابتك الأكاديمية</span>
 
-    <!-- تسجيل الدخول -->
+            <h1>
+                نتائجك الجامعية،
+                <br>
+                <em>في مكان واحد.</em>
+            </h1>
 
-    <section id="authView" class="auth-card">
+            <p>
+                تابع نتائجك وإعلاناتك الأكاديمية من خلال منصة
+                Natijati PRO.
+            </p>
 
-      <div class="hero-icon">🎓</div>
-
-      <h1>بوابة نتائج الطلاب</h1>
-
-      <p class="muted" id="loginHint">
-        سجّل الدخول بحساب Google، وسيتم مطابقة اسمك الكامل مع سجل الطلاب المستورد من Excel.
-      </p>
-
-      <div class="login-tabs" role="group" aria-label="نوع تسجيل الدخول">
-
-        <button
-          type="button"
-          id="studentMode"
-          class="mode-btn active"
-          aria-pressed="true">
-          دخول الطالب
-        </button>
-
-        <button
-          type="button"
-          id="adminMode"
-          class="mode-btn"
-          aria-pressed="false">
-          دخول الإدارة
-        </button>
-
-      </div>
-
-      <button
-        id="googleLoginButton"
-        class="primary full"
-        type="button">
-        المتابعة باستخدام Google
-      </button>
-
-      <form id="loginForm">
-
-        <div id="adminLoginFields" class="hidden">
-
-          <label id="identityLabel" for="adminEmail">
-            البريد الإلكتروني للمدير
-          </label>
-
-          <input
-            id="adminEmail"
-            type="email"
-            autocomplete="username"
-            placeholder="admin@example.com">
-
-          <label for="adminPassword">
-            كلمة المرور
-          </label>
-
-          <input
-            id="adminPassword"
-            type="password"
-            autocomplete="current-password"
-            placeholder="أدخل كلمة المرور">
-
-          <button class="primary full" type="submit">
-            دخول الإدارة
-          </button>
-
+            <div class="welcome-points">
+                <span>✓ عرض النتائج</span>
+                <span>✓ الإعلانات الأكاديمية</span>
+                <span>✓ وصول آمن</span>
+            </div>
         </div>
 
-      </form>
+        <div class="auth-card">
 
-      <p id="authMessage" class="message" role="status"></p>
+            <div class="tabs">
+                <button class="tab active" data-mode="student">
+                    دخول الطالب
+                </button>
 
+                <button class="tab" data-mode="admin">
+                    دخول المدير
+                </button>
+            </div>
+
+            <!-- دخول الطالب -->
+            <form id="studentLoginForm" class="auth-form">
+
+                <h2>مرحباً بك</h2>
+
+                <p class="muted">
+                    سجل الدخول باستخدام حساب Google المرتبط بملفك.
+                </p>
+
+                <button
+                    class="btn btn-primary btn-wide"
+                    type="button"
+                    id="googleLoginBtn">
+
+                    <span class="google-g">G</span>
+                    المتابعة باستخدام Google
+
+                </button>
+
+            </form>
+
+            <!-- دخول المدير -->
+            <form id="adminLoginForm" class="auth-form hidden">
+
+                <h2>دخول المدير</h2>
+
+                <label for="adminEmail">
+                    البريد الإلكتروني
+                </label>
+
+                <input
+                    id="adminEmail"
+                    type="email"
+                    autocomplete="username"
+                    required
+                    placeholder="admin@example.com">
+
+                <label for="adminPassword">
+                    كلمة المرور
+                </label>
+
+                <input
+                    id="adminPassword"
+                    type="password"
+                    autocomplete="current-password"
+                    required
+                    placeholder="كلمة المرور">
+
+                <button
+                    class="btn btn-primary btn-wide"
+                    type="submit">
+
+                    تسجيل الدخول
+
+                </button>
+
+            </form>
+
+            <p id="authMessage" class="message"></p>
+
+        </div>
     </section>
 
-    <!-- واجهة الطالب -->
 
+    <!-- لوحة الطالب -->
     <section id="studentView" class="hidden">
 
-      <div class="welcome panel">
+        <div class="page-heading">
 
-        <div>
-          <span class="eyebrow">بوابة الطالب</span>
-          <h1 id="studentName">مرحباً</h1>
-          <p id="studentMeta" class="muted"></p>
-        </div>
+            <div>
+                <span class="eyebrow">بوابة الطالب</span>
+                <h1>لوحة الطالب</h1>
+                <p class="muted" id="studentWelcome">
+                    مرحباً بك
+                </p>
+            </div>
 
-        <button id="logoutStudent" class="outline">
-          تسجيل الخروج
-        </button>
-
-      </div>
-
-      <div class="panel announcements-panel">
-
-        <div class="section-head">
-
-          <div>
-            <h2>📢 إعلانات الكلية</h2>
-            <p class="muted">
-              تظهر الإعلانات الجديدة تلقائياً عند فتح التطبيق أو أثناء استخدامه.
-            </p>
-          </div>
-
-          <span class="live-tag">تحديث مباشر</span>
+            <div class="avatar" id="studentAvatar">ط</div>
 
         </div>
 
-        <div id="studentAnnouncements" class="announcements-list">
-          <p class="muted">جارٍ تحميل الإعلانات...</p>
+        <div class="stats-grid">
+
+            <article class="stat-card">
+                <span>الرقم الجامعي</span>
+                <b id="studentNumberValue">—</b>
+            </article>
+
+            <article class="stat-card">
+                <span>البرنامج / القسم</span>
+                <b id="studentDepartment">—</b>
+            </article>
+
+            <article class="stat-card">
+                <span>آخر تحديث</span>
+                <b id="studentUpdated">—</b>
+            </article>
+
         </div>
 
-      </div>
+        <div class="content-grid">
 
-      <div id="studentResult" class="panel"></div>
+            <section class="panel">
+
+                <div class="panel-heading">
+
+                    <div>
+                        <h2>نتائجي</h2>
+                        <p class="muted">
+                            النتائج المسجلة لرقمك الجامعي
+                        </p>
+                    </div>
+
+                    <button id="refreshStudentBtn" class="btn btn-light">
+                        تحديث
+                    </button>
+
+                </div>
+
+                <div id="studentResults" class="results-list">
+                    <div class="empty">
+                        لا توجد نتائج معروضة حالياً.
+                    </div>
+                </div>
+
+            </section>
+
+
+            <section class="panel">
+
+                <div class="panel-heading">
+                    <div>
+                        <h2>الإعلانات</h2>
+                        <p class="muted">
+                            آخر الإعلانات المنشورة
+                        </p>
+                    </div>
+                </div>
+
+                <div id="studentAnnouncements" class="announcement-list">
+                    <div class="empty">
+                        لا توجد إعلانات.
+                    </div>
+                </div>
+
+            </section>
+
+        </div>
 
     </section>
+
 
     <!-- لوحة المدير -->
-
     <section id="adminView" class="hidden">
 
-      <div class="welcome panel">
-
-        <div>
-          <span class="eyebrow">لوحة الإدارة</span>
-          <h1>إدارة نتائج الطلاب</h1>
-          <p class="muted">استيراد النتائج ومراجعتها</p>
-        </div>
-
-        <button id="logoutAdmin" class="outline">
-          تسجيل الخروج
-        </button>
-
-      </div>
-
-      <!-- إدارة الإعلانات -->
-
-      <div class="panel">
-
-        <div class="section-head">
-
-          <div>
-            <h2>📢 إدارة الإعلانات</h2>
-            <p class="muted">
-              اكتب إعلاناً ليظهر مباشرة في تطبيق نتيجتي لدى الطلاب.
-            </p>
-          </div>
-
-          <span class="live-tag">Firestore مباشر</span>
-
-        </div>
-
-        <form id="announcementForm" class="announcement-form">
-
-          <label for="announcementTitle">عنوان الإعلان</label>
-
-          <input
-            id="announcementTitle"
-            maxlength="120"
-            required
-            placeholder="مثال: إعلان مهم لطلاب المستوى الأول">
-
-          <label for="announcementBody">نص الإعلان</label>
-
-          <textarea
-            id="announcementBody"
-            rows="4"
-            maxlength="3000"
-            required
-            placeholder="اكتب تفاصيل الإعلان هنا..."></textarea>
-
-          <div class="form-grid">
+        <div class="page-heading">
 
             <div>
-              <label for="announcementType">نوع الإعلان</label>
-
-              <select id="announcementType">
-                <option value="info">معلومات</option>
-                <option value="important">مهم</option>
-                <option value="urgent">عاجل</option>
-              </select>
+                <span class="eyebrow">إدارة النظام</span>
+                <h1>لوحة المدير</h1>
+                <p class="muted">
+                    إدارة الطلاب والنتائج والإعلانات.
+                </p>
             </div>
 
-            <div>
-              <label>حالة الإعلان</label>
+            <span class="admin-chip">مدير النظام</span>
 
-              <label class="check-label">
+        </div>
+
+
+        <div class="stats-grid">
+
+            <article class="stat-card">
+                <span>عدد سجلات الطلاب</span>
+                <b id="adminStudentsCount">—</b>
+            </article>
+
+            <article class="stat-card">
+                <span>عدد النتائج</span>
+                <b id="adminResultsCount">—</b>
+            </article>
+
+            <article class="stat-card">
+                <span>الإعلانات المنشورة</span>
+                <b id="adminAnnouncementsCount">—</b>
+            </article>
+
+        </div>
+
+
+        <div class="admin-grid">
+
+            <!-- استيراد Excel -->
+            <section class="panel">
+
+                <div class="panel-heading">
+                    <div>
+                        <h2>استيراد بيانات Excel</h2>
+                        <p class="muted">
+                            ارفع ملف XLSX أو XLS أو CSV.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="import-help">
+
+                    <b>الأعمدة المطلوبة:</b>
+
+                    studentNumber,
+                    studentName,
+                    department,
+                    academicYear,
+                    semester,
+                    courseCode,
+                    courseName,
+                    score,
+                    grade,
+                    status
+
+                    <button
+                        id="downloadTemplateBtn"
+                        class="text-button"
+                        type="button">
+
+                        تنزيل نموذج Excel
+
+                    </button>
+
+                </div>
+
                 <input
-                  id="announcementPublished"
-                  type="checkbox"
-                  checked>
-                نشر الإعلان للطلاب
-              </label>
+                    id="excelFile"
+                    type="file"
+                    accept=".xlsx,.xls,.csv">
+
+                <div class="button-row">
+
+                    <button
+                        id="previewExcelBtn"
+                        class="btn btn-light"
+                        type="button">
+
+                        معاينة الملف
+
+                    </button>
+
+                    <button
+                        id="importExcelBtn"
+                        class="btn btn-primary"
+                        type="button"
+                        disabled>
+
+                        استيراد البيانات
+
+                    </button>
+
+                </div>
+
+                <p id="importMessage" class="message"></p>
+
+                <div id="excelPreview" class="table-wrap"></div>
+
+            </section>
+
+
+            <!-- إضافة إعلان -->
+            <section class="panel">
+
+                <div class="panel-heading">
+                    <div>
+                        <h2>إضافة إعلان</h2>
+                        <p class="muted">
+                            نشر إعلان للطلاب.
+                        </p>
+                    </div>
+                </div>
+
+                <form id="announcementForm" class="stack-form">
+
+                    <label for="announcementTitle">
+                        عنوان الإعلان
+                    </label>
+
+                    <input
+                        id="announcementTitle"
+                        required
+                        maxlength="120"
+                        placeholder="عنوان الإعلان">
+
+                    <label for="announcementBody">
+                        نص الإعلان
+                    </label>
+
+                    <textarea
+                        id="announcementBody"
+                        required
+                        rows="5"
+                        maxlength="3000"
+                        placeholder="اكتب تفاصيل الإعلان..."></textarea>
+
+                    <label class="check-row">
+
+                        <input
+                            id="announcementPublish"
+                            type="checkbox"
+                            checked>
+
+                        نشر الإعلان فوراً
+
+                    </label>
+
+                    <button class="btn btn-primary" type="submit">
+                        حفظ الإعلان
+                    </button>
+
+                </form>
+
+                <p id="announcementMessage" class="message"></p>
+
+            </section>
+
+        </div>
+
+
+        <!-- إدارة الإعلانات -->
+        <section class="panel admin-announcements">
+
+            <div class="panel-heading">
+
+                <div>
+                    <h2>إدارة الإعلانات</h2>
+                    <p class="muted">
+                        الإعلانات المحفوظة في النظام.
+                    </p>
+                </div>
+
+                <button id="refreshAdminBtn" class="btn btn-light">
+                    تحديث
+                </button>
+
             </div>
 
-            <div>
-              <label for="announcementStart">
-                بداية العرض (اختياري)
-              </label>
+            <div id="adminAnnouncementsList" class="announcement-list"></div>
 
-              <input
-                id="announcementStart"
-                type="datetime-local">
-            </div>
-
-            <div>
-              <label for="announcementEnd">
-                نهاية العرض (اختياري)
-              </label>
-
-              <input
-                id="announcementEnd"
-                type="datetime-local">
-            </div>
-
-          </div>
-
-          <div class="upload-row">
-
-            <button
-              id="announcementSave"
-              class="primary"
-              type="submit">
-              نشر الإعلان
-            </button>
-
-            <button
-              id="announcementCancel"
-              class="outline hidden"
-              type="button">
-              إلغاء التعديل
-            </button>
-
-          </div>
-
-          <p id="announcementMessage" class="message" role="status"></p>
-
-        </form>
-
-        <div class="divider-line"></div>
-
-        <h3>الإعلانات الحالية</h3>
-
-        <div id="adminAnnouncementsList" class="announcements-list">
-          <p class="muted">جارٍ التحميل...</p>
-        </div>
-
-      </div>
-
-      <!-- استيراد Excel -->
-
-      <div class="panel">
-
-        <h2>استيراد ملف Excel</h2>
-
-        <p class="muted">
-          ارفع ملف Excel. الأعمدة الأساسية: رقم الطالب، اسم الطالب الكامل،
-          التخصص، ثم أي عدد من أعمدة المقررات، ثم القرار.
-          لا تضع البريد الإلكتروني أو كلمة المرور في الملف.
-        </p>
-
-        <div class="upload-row">
-
-          <input
-            id="excelFile"
-            type="file"
-            accept=".xlsx,.xls">
-
-          <button id="importButton" class="primary">
-            استيراد النتائج
-          </button>
-
-        </div>
-
-        <p class="muted">
-          تتم الكتابة مباشرة إلى Firestore على دفعات.
-        </p>
-
-        <p id="importMessage" class="message" role="status"></p>
-
-        <div id="previewWrap" class="table-wrap hidden">
-
-          <h3>معاينة أول 10 سجلات</h3>
-
-          <table id="previewTable"></table>
-
-        </div>
-
-      </div>
-
-      <!-- سجلات الطلاب -->
-
-      <div class="panel">
-
-        <div class="section-head">
-
-          <div>
-            <h2>سجلات الطلاب</h2>
-            <p class="muted">البيانات التي تم استيرادها</p>
-          </div>
-
-        </div>
-
-        <div class="table-wrap">
-
-          <table>
-
-            <thead>
-              <tr>
-                <th>الرقم الجامعي</th>
-                <th>اسم الطالب</th>
-                <th>التخصص</th>
-                <th>الفصل</th>
-                <th>النتيجة</th>
-                <th>الحالة</th>
-              </tr>
-            </thead>
-
-            <tbody id="studentsTable">
-              <tr>
-                <td colspan="6">جارٍ التحميل...</td>
-              </tr>
-            </tbody>
-
-          </table>
-
-        </div>
-
-      </div>
+        </section>
 
     </section>
 
-  </main>
 
-  <footer>
-    Student Results PRO · نظام إلكتروني لإدارة النتائج
-  </footer>
+    <div id="globalMessage" class="global-message hidden"></div>
 
-  <script src="firebase-config.js"></script>
-  <script src="app.js"></script>
+</main>
+
+
+<footer>
+    © <span id="year"></span> Natijati PRO — جميع الحقوق محفوظة
+</footer>
+
+
+<!-- مكتبة Excel -->
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+<!-- ملف JavaScript الرئيسي -->
+<script type="module" src="app.js?v=1.0.0"></script>
 
 </body>
 </html>
