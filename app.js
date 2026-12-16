@@ -6,7 +6,7 @@ let editingAnnouncementId = null;
 let announcementsUnsubscribe = null;
 
 // ضع رابط Google Apps Script المنشور هنا بعد إعداده.
-const ANNOUNCEMENT_PUSH_ENDPOINT = "PASTE_APPS_SCRIPT_WEB_APP_URL";
+const ANNOUNCEMENT_PUSH_ENDPOINT = "13-olsLuZKPwg9pIXNAmGCvgD9g_tM2TI-yWLr_kgcU-FIr7yHbqAasK0";
 
 async function sendAnnouncementPush(announcementId, title, body, type) {
   if (!ANNOUNCEMENT_PUSH_ENDPOINT.startsWith("https://script.google.com/macros/s/")) {
