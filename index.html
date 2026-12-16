@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#79502f">
+  <title>Student Results PRO | نتائج الطلاب</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://www.gstatic.com/firebasejs/12.5.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/12.5.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/12.5.0/firebase-functions-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/12.5.0/firebase-firestore-compat.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+<body>
+  <header class="topbar"><div class="brand"><span class="brand-mark">SR</span><div><b>Student Results PRO</b><small>نظام إدارة نتائج الطلاب</small></div></div><span id="connectionState" class="status">جاهز</span></header>
+  <main class="container">
+    <section id="authView" class="auth-card">
+      <div class="hero-icon">🎓</div><h1>بوابة نتائج الطلاب</h1><p class="muted" id="loginHint">سجّل الدخول بحساب Google، وسيتم مطابقة اسمك الكامل مع سجل الطلاب المستورد من Excel.</p>
+      <div class="login-tabs" role="group" aria-label="نوع تسجيل الدخول">
+        <button type="button" id="studentMode" class="mode-btn active" aria-pressed="true">دخول الطالب</button>
+        <button type="button" id="adminMode" class="mode-btn" aria-pressed="false">دخول الإدارة</button>
+      </div>
+      <button id="googleLoginButton" class="primary full" type="button">المتابعة باستخدام Google</button>
+      <form id="loginForm">
+        <div id="adminLoginFields" class="hidden">
+          <label id="identityLabel" for="adminEmail">البريد الإلكتروني للمدير</label><input id="adminEmail" type="email" autocomplete="username" placeholder="admin@example.com">
+          <label for="adminPassword">كلمة المرور</label><input id="adminPassword" type="password" autocomplete="current-password" placeholder="أدخل كلمة المرور">
+          <button class="primary full" type="submit">دخول الإدارة</button>
+        </div>
+      </form><p id="authMessage" class="message" role="status"></p>
+    </section>
+
+    <section id="studentView" class="hidden">
+      <div class="welcome panel"><div><span class="eyebrow">بوابة الطالب</span><h1 id="studentName">مرحباً</h1><p id="studentMeta" class="muted"></p></div><button id="logoutStudent" class="outline">تسجيل الخروج</button></div>
+      <div id="studentResult" class="panel"></div>
+    </section>
+
+    <section id="adminView" class="hidden">
+      <div class="welcome panel"><div><span class="eyebrow">لوحة الإدارة</span><h1>إدارة نتائج الطلاب</h1><p class="muted">استيراد النتائج ومراجعتها</p></div><button id="logoutAdmin" class="outline">تسجيل الخروج</button></div>
+      <div class="panel">
+        <h2>استيراد ملف Excel</h2>
+        <p class="muted">ارفع ملف Excel. الأعمدة الأساسية: رقم الطالب، اسم الطالب الكامل، التخصص، ثم أي عدد من أعمدة المقررات، ثم القرار. لا تضع البريد الإلكتروني أو كلمة المرور في الملف؛ يسجل الطالب بحساب Google ويطابق النظام اسمه تلقائياً.</p>
+        <div class="upload-row"><input id="excelFile" type="file" accept=".xlsx,.xls"><button id="importButton" class="primary">استيراد النتائج</button></div>
+        <p id="importMessage" class="message" role="status"></p>
+        <div id="previewWrap" class="table-wrap hidden"><h3>معاينة أول 10 سجلات</h3><table id="previewTable"></table></div>
+      </div>
+      <div class="panel">
+        <div class="section-head"><div><h2>سجلات الطلاب</h2><p class="muted">البيانات التي تم استيرادها</p></div></div>
+        <div class="table-wrap"><table><thead><tr><th>الرقم الجامعي</th><th>اسم الطالب</th><th>التخصص</th><th>الفصل</th><th>النتيجة</th><th>الحالة</th></tr></thead><tbody id="studentsTable"><tr><td colspan="6">جارٍ التحميل...</td></tr></tbody></table></div>
+      </div>
+    </section>
+  </main>
+  <footer>Student Results PRO · نظام إلكتروني لإدارة النتائج</footer>
+  <script src="firebase-config.js"></script><script src="app.js"></script>
+</body></html>
