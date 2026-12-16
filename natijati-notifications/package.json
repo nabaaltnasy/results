@@ -1,0 +1,17 @@
+
+{
+  "name": "natijati-pro-notifications",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Natijati PRO Firebase Cloud Messaging announcement sender",
+  "main": "scripts/send-announcements.js",
+  "scripts": {
+    "send-announcements": "node scripts/send-announcements.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.0"
+  }
+}
