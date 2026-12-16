@@ -2,8 +2,8 @@
 /* =========================================================
    Student Results PRO
    Firebase Authentication + Firestore
-   Excel Import + Announcements + Apps Script Push
-   No Cloud Functions
+   Excel Import + Announcements
+   Admin Login Fixed
 ========================================================= */
 
 const $ = id => document.getElementById(id);
@@ -14,24 +14,23 @@ let loginMode = "student";
 let editingAnnouncementId = null;
 let announcementsUnsubscribe = null;
 
-/*
-  ضع رابط Web App الكامل المنشور من Google Apps Script هنا.
-  يجب أن ينتهي الرابط بـ /exec
-*/
+/* =========================================================
+   إعداد الإشعارات
+========================================================= */
+
 const ANNOUNCEMENT_PUSH_ENDPOINT =
   "https://script.google.com/macros/s/ضع_معرف_النشر_هنا/exec";
 
-
-/* =========================================================
-   الإشعارات
-========================================================= */
-
 async function sendAnnouncementPush(announcementId, title, body, type) {
 
-  if (!ANNOUNCEMENT_PUSH_ENDPOINT.startsWith(
-    "https://script.google.com/macros/s/"
-  ) || !ANNOUNCEMENT_PUSH_ENDPOINT.endsWith("/exec")) {
-    throw new Error("ضع رابط Google Apps Script المنشور كاملاً.");
+  if (
+    !ANNOUNCEMENT_PUSH_ENDPOINT.startsWith(
+      "https://script.google.com/macros/s/"
+    ) ||
+    !ANNOUNCEMENT_PUSH_ENDPOINT.endsWith("/exec") ||
+    ANNOUNCEMENT_PUSH_ENDPOINT.includes("ضع_معرف_النشر_هنا")
+  ) {
+    throw new Error("لم يتم إعداد رابط Google Apps Script.");
   }
 
   if (!auth.currentUser) {
@@ -52,13 +51,6 @@ async function sendAnnouncementPush(announcementId, title, body, type) {
       Math.random().toString(36).slice(2, 10)
   };
 
-  /*
-    تنبيه:
-    no-cors لا يسمح بقراءة استجابة Apps Script.
-    نجاح fetch لا يثبت أن FCM أرسل الإشعار فعلياً.
-    تحقق من سجل Executions في Apps Script.
-  */
-
   await fetch(ANNOUNCEMENT_PUSH_ENDPOINT, {
     method: "POST",
     mode: "no-cors",
@@ -68,7 +60,6 @@ async function sendAnnouncementPush(announcementId, title, body, type) {
     body: JSON.stringify(payload)
   });
 }
-
 
 /* =========================================================
    Firebase Google Provider
@@ -80,24 +71,27 @@ googleProvider.setCustomParameters({
   prompt: "select_account"
 });
 
-
 /* =========================================================
-   واجهة المستخدم
+   أدوات الواجهة
 ========================================================= */
 
 function show(view) {
 
   ["authView", "studentView", "adminView"].forEach(id => {
-    $(id).classList.toggle("hidden", id !== view);
+    const element = $(id);
+    if (element) {
+      element.classList.toggle("hidden", id !== view);
+    }
   });
 }
 
 function message(id, text, good = false) {
 
-  $(id).textContent = text;
+  const element = $(id);
+  if (!element) return;
 
-  $(id).className =
-    "message " + (good ? "success" : "");
+  element.textContent = text;
+  element.className = "message " + (good ? "success" : "");
 }
 
 function cleanId(value) {
@@ -118,9 +112,8 @@ function esc(value) {
   })[c]);
 }
 
-
 /* =========================================================
-   تسجيل الدخول
+   اختيار نوع الدخول
 ========================================================= */
 
 function setLoginMode(mode) {
@@ -156,9 +149,10 @@ $("adminMode").addEventListener("click", () => {
   setLoginMode("admin");
 });
 
-
 /* =========================================================
-   دخول المدير
+   تسجيل دخول المدير
+   لا يتم فحص الدور هنا.
+   onAuthStateChanged هو المسؤول عن ذلك.
 ========================================================= */
 
 $("loginForm").addEventListener("submit", async e => {
@@ -170,50 +164,56 @@ $("loginForm").addEventListener("submit", async e => {
   const email = String($("adminEmail").value || "").trim();
   const password = $("adminPassword").value;
 
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return message(
-      "authMessage",
-      "أدخل بريداً إلكترونياً صحيحاً للمدير."
-    );
+  if (!email || !password) {
+    message("authMessage", "أدخل البريد الإلكتروني وكلمة المرور.");
+    return;
   }
 
-  message("authMessage", "جارٍ التحقق من حساب الإدارة...");
+  message("authMessage", "جارٍ تسجيل دخول المدير...");
 
   try {
 
     await auth.signInWithEmailAndPassword(email, password);
 
-    const role = await getUserRole(auth.currentUser.uid);
-
-    if (role !== "admin") {
-
-      await auth.signOut();
-
-      return message(
-        "authMessage",
-        "هذا الحساب غير مسجل كمدير. تحقق من مستند roles."
-      );
-    }
-
-    await routeUser(auth.currentUser);
+    // لا تستدعِ routeUser هنا.
+    // مستمع onAuthStateChanged سيتولى التحقق.
 
   } catch (err) {
 
+    console.error("ADMIN SIGN IN ERROR:", err);
+
+    const errors = {
+      "auth/invalid-credential":
+        "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
+
+      "auth/user-not-found":
+        "حساب المدير غير موجود في Firebase Authentication.",
+
+      "auth/wrong-password":
+        "كلمة المرور غير صحيحة.",
+
+      "auth/too-many-requests":
+        "محاولات كثيرة. حاول لاحقاً.",
+
+      "auth/network-request-failed":
+        "تحقق من اتصال الإنترنت."
+    };
+
     message(
       "authMessage",
-      err.code === "auth/invalid-credential"
-        ? "بيانات دخول الإدارة غير صحيحة."
-        : (err.message || "تعذر تسجيل الدخول.")
+      errors[err.code] ||
+      ("فشل تسجيل الدخول: " + (err.code || err.message))
     );
   }
 });
 
-
 /* =========================================================
-   دخول الطالب باستخدام Google
+   دخول الطالب بواسطة Google
 ========================================================= */
 
 $("googleLoginButton").addEventListener("click", async () => {
+
+  setLoginMode("student");
 
   message(
     "authMessage",
@@ -226,17 +226,18 @@ $("googleLoginButton").addEventListener("click", async () => {
 
   } catch (err) {
 
+    console.error("GOOGLE LOGIN ERROR:", err);
+
     const msg =
       err.code === "auth/popup-closed-by-user"
         ? "تم إغلاق نافذة تسجيل الدخول."
         : err.code === "auth/unauthorized-domain"
-          ? "يجب إضافة نطاق الموقع إلى Authorized domains في Firebase Authentication."
+          ? "أضف نطاق الموقع إلى Authorized domains في Firebase Authentication."
           : (err.message || "تعذر تسجيل الدخول بواسطة Google.");
 
     message("authMessage", msg);
   }
 });
-
 
 /* =========================================================
    صلاحيات المستخدم
@@ -244,25 +245,120 @@ $("googleLoginButton").addEventListener("click", async () => {
 
 async function getUserRole(uid) {
 
-  const roleDoc = await db
-    .collection("roles")
-    .doc(uid)
-    .get();
+  if (!uid) {
+    throw new Error("UID المستخدم غير موجود.");
+  }
 
-  return roleDoc.exists
-    ? String(roleDoc.data().role || "").toLowerCase()
-    : "student";
+  const roleRef = db
+    .collection("roles")
+    .doc(uid);
+
+  console.log("ROLE DOCUMENT PATH:", "roles/" + uid);
+
+  const roleDoc = await roleRef.get();
+
+  console.log("ROLE DOCUMENT EXISTS:", roleDoc.exists);
+
+  if (!roleDoc.exists) {
+    return null;
+  }
+
+  const data = roleDoc.data() || {};
+
+  const role = String(data.role || "")
+    .trim()
+    .toLowerCase();
+
+  console.log("ROLE VALUE:", role);
+
+  return role;
 }
 
+/* =========================================================
+   رسائل الأخطاء
+========================================================= */
+
+function friendlyError(err) {
+
+  const code = String(err?.code || "");
+
+  console.error("FIRESTORE / APPLICATION ERROR:", err);
+
+  if (code.includes("permission-denied")) {
+    return "رفضت قواعد Firestore العملية. رمز الخطأ: permission-denied. راجع Console لمعرفة العملية المرفوضة.";
+  }
+
+  if (code.includes("not-found")) {
+    return err.message ||
+      "لم نعثر على السجل المطلوب.";
+  }
+
+  if (code.includes("already-exists")) {
+    return err.message ||
+      "هذا السجل موجود مسبقاً.";
+  }
+
+  if (code.includes("failed-precondition")) {
+    return err.message ||
+      "تعذر إكمال العملية بسبب حالة غير صالحة أو فهرس ناقص.";
+  }
+
+  if (code.includes("unavailable")) {
+    return "تعذر الاتصال بـ Firestore. تحقق من الإنترنت.";
+  }
+
+  if (code.includes("unauthenticated")) {
+    return "انتهت جلسة تسجيل الدخول. سجّل الدخول مرة أخرى.";
+  }
+
+  return err?.message ||
+    String(err || "حدث خطأ غير معروف.");
+}
 
 /* =========================================================
-   توجيه المستخدم
+   توجيه المستخدم بعد تسجيل الدخول
 ========================================================= */
 
 async function routeUser(user) {
 
+  console.log("ROUTING USER UID:", user.uid);
+  console.log("CURRENT LOGIN MODE:", loginMode);
+
+  // قراءة الدور مرة واحدة
   const role = await getUserRole(user.uid);
 
+  console.log("DETECTED USER ROLE:", role);
+
+  // المستخدم اختار دخول الإدارة
+  if (loginMode === "admin") {
+
+    if (role !== "admin") {
+
+      await auth.signOut();
+
+      show("authView");
+
+      message(
+        "authMessage",
+        "تم تسجيل الدخول، لكن الحساب غير معتمد كمدير. تحقق من مستند roles/" +
+        user.uid +
+        " ومن قيمة role."
+      );
+
+      return;
+    }
+
+    show("adminView");
+
+    message("authMessage", "");
+
+    await loadStudents();
+    await loadAdminAnnouncements();
+
+    return;
+  }
+
+  // المدير يعود إلى لوحة الإدارة حتى بعد تحديث الصفحة
   if (role === "admin") {
 
     show("adminView");
@@ -273,15 +369,11 @@ async function routeUser(user) {
     return;
   }
 
+  // بداية مسار الطالب
   let doc = await db
     .collection("students")
     .doc(user.uid)
     .get();
-
-  /*
-    إذا كان ملف الطالب موجوداً لكنه غير نشط،
-    لا نحاول إنشاء ملف جديد أو إعادة ربطه.
-  */
 
   if (doc.exists && doc.data().active !== true) {
 
@@ -297,10 +389,6 @@ async function routeUser(user) {
     return;
   }
 
-  /*
-    إذا لم يوجد ملف طالب، نحاول ربط حساب Google.
-  */
-
   if (!doc.exists) {
 
     try {
@@ -314,7 +402,7 @@ async function routeUser(user) {
 
     } catch (err) {
 
-      console.error("Student account error:", err);
+      console.error("STUDENT ACCOUNT ERROR:", err);
 
       await auth.signOut();
 
@@ -357,169 +445,6 @@ async function routeUser(user) {
   listenStudentAnnouncements();
 }
 
-
-/* =========================================================
-   عرض نتيجة الطالب
-========================================================= */
-
-async function loadOwnResult(student) {
-
-  const snap = await db
-    .collection("results")
-    .doc(student.studentNumber)
-    .get();
-
-  const host = $("studentResult");
-
-  if (!snap.exists) {
-
-    host.innerHTML =
-      "<h2>لا توجد نتيجة منشورة حالياً</h2>";
-
-    return;
-  }
-
-  const r = snap.data();
-
-  if (
-    String(r.status || "").trim() === "محجوب" ||
-    r.blocked === true
-  ) {
-
-    host.innerHTML = `
-      <div class="blocked-box">
-        <div class="blocked-icon">🔒</div>
-        <h2>قم بمراجعة الإدارة</h2>
-        <p class="muted">
-          نتيجتك محجوبة حالياً. يرجى مراجعة إدارة الكلية.
-        </p>
-      </div>
-    `;
-
-    return;
-  }
-
-  const courses = Array.isArray(r.courses)
-    ? r.courses
-    : [];
-
-  const isCourseFailed = c =>
-    c.failed === true ||
-    (
-      c.grade !== null &&
-      c.grade !== undefined &&
-      c.grade !== "" &&
-      Number(c.grade) < 50
-    ) ||
-    /^(f|f\+|راسب|رسوب|محروم)$/i.test(
-      String(c.gradeLabel || c.grade || "").trim()
-    );
-
-  const failed = courses.filter(isCourseFailed);
-
-  const decision = failed.length
-    ? "ملحق"
-    : (r.decision || "ناجح");
-
-  const failedNames = failed
-    .map(c => c.name)
-    .filter(Boolean);
-
-  const failedText = failedNames.length
-    ? ` (${failedNames.map(esc).join("، ")})`
-    : "";
-
-  const courseRows = courses.length
-    ? `
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>المقرر</th>
-              <th>التقدير / الدرجة</th>
-              <th>الحالة</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${courses.map(c => {
-
-              const isFailed = isCourseFailed(c);
-
-              return `
-                <tr>
-                  <td>${esc(c.name)}</td>
-                  <td>${esc(c.gradeLabel || c.grade || "—")}</td>
-                  <td class="${isFailed ? "danger" : "success"}">
-                    ${isFailed ? "راسب" : "مجتاز"}
-                  </td>
-                </tr>
-              `;
-
-            }).join("")}
-          </tbody>
-        </table>
-      </div>
-    `
-    : `
-      <p class="muted">
-        لا توجد تفاصيل مقررات مسجلة لهذه النتيجة.
-      </p>
-    `;
-
-  host.innerHTML = `
-    <h2>النتيجة الدراسية</h2>
-
-    <div class="result-grid">
-
-      <div class="metric">
-        <small>السنة الدراسية</small>
-        <b>${esc(r.academicYear)}</b>
-      </div>
-
-      <div class="metric">
-        <small>الفصل الدراسي</small>
-        <b>${esc(r.semester)}</b>
-      </div>
-
-      <div class="metric">
-        <small>المجموع</small>
-        <b>${esc(r.total)}</b>
-      </div>
-
-      <div class="metric">
-        <small>المعدل</small>
-        <b>${esc(r.gpa || "—")}</b>
-      </div>
-
-      <div class="metric">
-        <small>النتيجة</small>
-        <b class="${failed.length ? "danger" : "success"}">
-          ${esc(decision)}${failedText}
-        </b>
-      </div>
-
-    </div>
-
-    ${courseRows}
-
-    <p class="muted">
-      آخر تحديث:
-      ${r.updatedAt?.toDate
-        ? r.updatedAt.toDate().toLocaleString("ar")
-        : "—"}
-    </p>
-  `;
-}
-
-
-/* =========================================================
-   تسجيل الخروج
-========================================================= */
-
-$("logoutStudent").onclick = () => auth.signOut();
-$("logoutAdmin").onclick = () => auth.signOut();
-
-
 /* =========================================================
    مراقبة حالة تسجيل الدخول
 ========================================================= */
@@ -542,23 +467,26 @@ auth.onAuthStateChanged(async user => {
 
   try {
 
+    console.log("AUTHENTICATED UID:", user.uid);
+    console.log("AUTHENTICATED EMAIL:", user.email);
+
     await routeUser(user);
 
   } catch (e) {
 
-    console.error("Authentication routing error:", e);
-
-    await auth.signOut();
+    console.error("AUTH ROUTING ERROR:", e);
 
     show("authView");
 
     message(
       "authMessage",
-      friendlyError(e)
+      "تعذر فتح الحساب: " + friendlyError(e)
     );
+
+    // لا نسجل الخروج تلقائياً عند permission-denied.
+    // نحتاج الاحتفاظ بالجلسة لتشخيص المشكلة.
   }
 });
-
 
 /* =========================================================
    أعمدة Excel
@@ -634,7 +562,6 @@ function findColumn(headers, key) {
   );
 }
 
-
 /* =========================================================
    تحليل درجات المقررات
 ========================================================= */
@@ -650,7 +577,6 @@ function parseCourseGrade(value) {
   if (Number.isFinite(numeric) && raw !== "") {
 
     if (numeric < 0 || numeric > 100) {
-
       throw new Error(
         `الدرجة ${raw} خارج النطاق 0 إلى 100.`
       );
@@ -679,7 +605,6 @@ function parseCourseGrade(value) {
     failed
   };
 }
-
 
 /* =========================================================
    قراءة ملف Excel
@@ -736,7 +661,6 @@ $("excelFile").addEventListener("change", async e => {
     const missing = required.filter(k => !columns[k]);
 
     if (missing.length) {
-
       throw new Error(
         "الأعمدة الأساسية الناقصة: " +
         missing.map(k => HEADER_ALIASES[k][0]).join("، ")
@@ -754,10 +678,7 @@ $("excelFile").addEventListener("change", async e => {
     );
 
     if (!courseColumns.length) {
-
-      throw new Error(
-        "لم يتم العثور على أعمدة مقررات."
-      );
+      throw new Error("لم يتم العثور على أعمدة مقررات.");
     }
 
     const cell = (row, key) =>
@@ -797,37 +718,23 @@ $("excelFile").addEventListener("change", async e => {
 
           studentId: cleanId(cell(row, "studentId")),
 
-          name: String(
-            cell(row, "name")
-          ).trim(),
+          name: String(cell(row, "name")).trim(),
 
-          department: String(
-            cell(row, "department")
-          ).trim(),
+          department: String(cell(row, "department")).trim(),
 
-          decision: String(
-            cell(row, "decision")
-          ).trim(),
+          decision: String(cell(row, "decision")).trim(),
 
-          academicYear: String(
-            cell(row, "academicYear")
-          ).trim(),
+          academicYear: String(cell(row, "academicYear")).trim(),
 
-          semester: String(
-            cell(row, "semester")
-          ).trim(),
+          semester: String(cell(row, "semester")).trim(),
 
           total: totalValue === ""
             ? null
             : Number(totalValue),
 
-          gpa: String(
-            cell(row, "gpa")
-          ).trim(),
+          gpa: String(cell(row, "gpa")).trim(),
 
-          status: String(
-            cell(row, "status") || "نشط"
-          ).trim(),
+          status: String(cell(row, "status") || "نشط").trim(),
 
           courses
         };
@@ -846,7 +753,6 @@ $("excelFile").addEventListener("change", async e => {
         !r.courses.length
       )
     ) {
-
       throw new Error(
         "تأكد من وجود رقم الطالب والاسم والتخصص والقرار ودرجة واحدة على الأقل لكل طالب."
       );
@@ -885,7 +791,6 @@ $("excelFile").addEventListener("change", async e => {
     );
   }
 });
-
 
 /* =========================================================
    معاينة Excel
@@ -948,7 +853,6 @@ function renderPreview(rows) {
   `;
 }
 
-
 /* =========================================================
    SHA256
 ========================================================= */
@@ -956,7 +860,6 @@ function renderPreview(rows) {
 async function sha256Hex(value) {
 
   if (!window.crypto?.subtle) {
-
     throw new Error(
       "يتطلب ربط الاسم موقعاً آمناً يعمل عبر HTTPS."
     );
@@ -973,7 +876,6 @@ async function sha256Hex(value) {
     .map(b => b.toString(16).padStart(2, "0"))
     .join("");
 }
-
 
 /* =========================================================
    توحيد أسماء الطلاب
@@ -994,53 +896,6 @@ function normalizeStudentName(value) {
     .toLowerCase();
 }
 
-
-/* =========================================================
-   رسائل الأخطاء
-========================================================= */
-
-function friendlyError(err) {
-
-  const code = String(err?.code || "");
-
-  if (code.includes("permission-denied")) {
-
-    return "رفضت قواعد Firestore العملية. تحقق من القواعد وصلاحيات حساب المدير أو الطالب.";
-  }
-
-  if (code.includes("not-found")) {
-
-    return err.message ||
-      "لم نعثر على سجل مطابق لاسم حساب Google.";
-  }
-
-  if (code.includes("already-exists")) {
-
-    return err.message ||
-      "هذا السجل مرتبط بحساب آخر بالفعل.";
-  }
-
-  if (code.includes("failed-precondition")) {
-
-    return err.message ||
-      "تعذر إكمال العملية بسبب حالة غير صالحة.";
-  }
-
-  if (code.includes("unavailable")) {
-
-    return "تعذر الاتصال بـ Firestore. تحقق من الإنترنت وحاول مجدداً.";
-  }
-
-  if (code.includes("unauthenticated")) {
-
-    return "انتهت جلسة تسجيل الدخول. سجّل الدخول مرة أخرى.";
-  }
-
-  return err?.message ||
-    String(err || "حدث خطأ غير معروف.");
-}
-
-
 /* =========================================================
    ربط حساب الطالب بسجل Excel
 ========================================================= */
@@ -1051,28 +906,18 @@ async function claimStudentAccount(user) {
     .map(p => p.providerId);
 
   if (!providerIds.includes("google.com")) {
-
-    throw new Error(
-      "يجب تسجيل الدخول باستخدام Google."
-    );
+    throw new Error("يجب تسجيل الدخول باستخدام Google.");
   }
 
   if (!user.emailVerified) {
-
-    throw new Error(
-      "يجب استخدام حساب Google ببريد موثّق."
-    );
+    throw new Error("يجب استخدام حساب Google ببريد موثّق.");
   }
 
-  const fullName = String(
-    user.displayName || ""
-  ).trim();
+  const fullName = String(user.displayName || "").trim();
 
-  const normalizedName =
-    normalizeStudentName(fullName);
+  const normalizedName = normalizeStudentName(fullName);
 
   if (!normalizedName) {
-
     throw new Error(
       "لم نتمكن من قراءة الاسم الكامل من حساب Google."
     );
@@ -1091,18 +936,15 @@ async function claimStudentAccount(user) {
   await db.runTransaction(async tx => {
 
     const indexSnap = await tx.get(indexRef);
-
     const studentSnap = await tx.get(studentRef);
 
     if (!indexSnap.exists) {
-
       throw new Error(
-        `لم نعثر على الاسم «${fullName}» في بيانات الطلاب المستوردة. تأكد من مطابقة اسم حساب Google للاسم في Excel.`
+        `لم نعثر على الاسم «${fullName}» في بيانات الطلاب المستوردة.`
       );
     }
 
     if (studentSnap.exists) {
-
       throw new Error(
         "يوجد ملف طالب لهذا الحساب بالفعل. يرجى مراجعة الإدارة."
       );
@@ -1111,52 +953,34 @@ async function claimStudentAccount(user) {
     const index = indexSnap.data();
 
     if (index.ambiguous === true) {
-
       throw new Error(
         "هذا الاسم موجود لأكثر من طالب. يجب على الإدارة معالجة تشابه الأسماء."
       );
     }
 
     if (index.active === false) {
-
       throw new Error(
         "هذا السجل غير نشط. يرجى مراجعة الإدارة."
       );
     }
 
     if (index.linkedUid) {
-
       throw new Error(
         "هذا السجل مرتبط مسبقاً بحساب آخر."
       );
     }
 
     if (!index.studentNumber) {
-
       throw new Error(
         "سجل الطالب لا يحتوي على الرقم الجامعي."
       );
     }
 
-    /*
-      تحديث فهرس الاسم.
-      القواعد تسمح بتحديث linkedUid و linkedAt فقط.
-    */
-
     tx.update(indexRef, {
-
       linkedUid: user.uid,
-
       linkedAt:
         firebase.firestore.FieldValue.serverTimestamp()
-
     });
-
-    /*
-      إنشاء ملف الطالب.
-      قواعد Firestore تتحقق باستخدام getAfter
-      من أن الفهرس أصبح مرتبطاً بالحساب نفسه.
-    */
 
     tx.set(studentRef, {
 
@@ -1187,10 +1011,162 @@ async function claimStudentAccount(user) {
         firebase.firestore.FieldValue.serverTimestamp()
 
     });
-
   });
 }
 
+/* =========================================================
+   عرض نتيجة الطالب
+========================================================= */
+
+async function loadOwnResult(student) {
+
+  const snap = await db
+    .collection("results")
+    .doc(student.studentNumber)
+    .get();
+
+  const host = $("studentResult");
+
+  if (!snap.exists) {
+    host.innerHTML =
+      "<h2>لا توجد نتيجة منشورة حالياً</h2>";
+    return;
+  }
+
+  const r = snap.data();
+
+  if (
+    String(r.status || "").trim() === "محجوب" ||
+    r.blocked === true
+  ) {
+    host.innerHTML = `
+      <div class="blocked-box">
+        <div class="blocked-icon">🔒</div>
+        <h2>قم بمراجعة الإدارة</h2>
+        <p class="muted">
+          نتيجتك محجوبة حالياً. يرجى مراجعة إدارة الكلية.
+        </p>
+      </div>
+    `;
+    return;
+  }
+
+  const courses = Array.isArray(r.courses)
+    ? r.courses
+    : [];
+
+  const isCourseFailed = c =>
+    c.failed === true ||
+    (
+      c.grade !== null &&
+      c.grade !== undefined &&
+      c.grade !== "" &&
+      Number(c.grade) < 50
+    ) ||
+    /^(f|f\+|راسب|رسوب|محروم)$/i.test(
+      String(c.gradeLabel || c.grade || "").trim()
+    );
+
+  const failed = courses.filter(isCourseFailed);
+
+  const decision = failed.length
+    ? "ملحق"
+    : (r.decision || "ناجح");
+
+  const failedNames = failed
+    .map(c => c.name)
+    .filter(Boolean);
+
+  const failedText = failedNames.length
+    ? ` (${failedNames.map(esc).join("، ")})`
+    : "";
+
+  const courseRows = courses.length
+    ? `
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>المقرر</th>
+              <th>التقدير / الدرجة</th>
+              <th>الحالة</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${courses.map(c => {
+              const isFailed = isCourseFailed(c);
+
+              return `
+                <tr>
+                  <td>${esc(c.name)}</td>
+                  <td>${esc(c.gradeLabel || c.grade || "—")}</td>
+                  <td class="${isFailed ? "danger" : "success"}">
+                    ${isFailed ? "راسب" : "مجتاز"}
+                  </td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      </div>
+    `
+    : `
+      <p class="muted">
+        لا توجد تفاصيل مقررات مسجلة لهذه النتيجة.
+      </p>
+    `;
+
+  host.innerHTML = `
+    <h2>النتيجة الدراسية</h2>
+
+    <div class="result-grid">
+
+      <div class="metric">
+        <small>السنة الدراسية</small>
+        <b>${esc(r.academicYear)}</b>
+      </div>
+
+      <div class="metric">
+        <small>الفصل الدراسي</small>
+        <b>${esc(r.semester)}</b>
+      </div>
+
+      <div class="metric">
+        <small>المجموع</small>
+        <b>${esc(r.total)}</b>
+      </div>
+
+      <div class="metric">
+        <small>المعدل</small>
+        <b>${esc(r.gpa || "—")}</b>
+      </div>
+
+      <div class="metric">
+        <small>النتيجة</small>
+        <b class="${failed.length ? "danger" : "success"}">
+          ${esc(decision)}${failedText}
+        </b>
+      </div>
+
+    </div>
+
+    ${courseRows}
+
+    <p class="muted">
+      آخر تحديث:
+      ${r.updatedAt?.toDate
+        ? r.updatedAt.toDate().toLocaleString("ar")
+        : "—"}
+    </p>
+  `;
+}
+
+/* =========================================================
+   تسجيل الخروج
+========================================================= */
+
+$("logoutStudent").onclick = () => auth.signOut();
+$("logoutAdmin").onclick = () => auth.signOut();
 
 /* =========================================================
    استيراد Excel إلى Firestore
@@ -1199,7 +1175,6 @@ async function claimStudentAccount(user) {
 $("importButton").onclick = async () => {
 
   if (!parsedRows.length) {
-
     return message(
       "importMessage",
       "اختر ملف Excel صالحاً أولاً."
@@ -1207,54 +1182,46 @@ $("importButton").onclick = async () => {
   }
 
   if (!auth.currentUser) {
-
     return message(
       "importMessage",
       "يجب تسجيل الدخول بحساب المدير."
     );
   }
 
-  const role = await getUserRole(auth.currentUser.uid);
-
-  if (role !== "admin") {
-
-    return message(
-      "importMessage",
-      "هذه العملية متاحة للمدير فقط."
-    );
-  }
-
-  if (!confirm(
-    `سيتم استيراد/تحديث ${parsedRows.length} طالباً. هل تريد المتابعة؟`
-  )) {
-    return;
-  }
-
   $("importButton").disabled = true;
 
   message(
     "importMessage",
-    "جارٍ تجهيز بيانات الاستيراد..."
+    "جارٍ التحقق من صلاحيات المدير..."
   );
 
   try {
+
+    const role = await getUserRole(auth.currentUser.uid);
+
+    if (role !== "admin") {
+      throw new Error("هذا الحساب ليس مديراً.");
+    }
+
+    if (!confirm(
+      `سيتم استيراد/تحديث ${parsedRows.length} طالباً. هل تريد المتابعة؟`
+    )) {
+      return;
+    }
 
     const nameGroups = new Map();
 
     for (const r of parsedRows) {
 
-      const normalizedName =
-        normalizeStudentName(r.name);
+      const normalizedName = normalizeStudentName(r.name);
 
       if (!normalizedName) {
-
         throw new Error(
           `اسم غير صالح للطالب ${r.studentId}.`
         );
       }
 
       if (!nameGroups.has(normalizedName)) {
-
         nameGroups.set(normalizedName, []);
       }
 
@@ -1265,35 +1232,21 @@ $("importButton").onclick = async () => {
 
     for (const r of parsedRows) {
 
-      const normalizedName =
-        normalizeStudentName(r.name);
+      const normalizedName = normalizeStudentName(r.name);
 
       indexed.push({
-
         row: r,
-
         key: await sha256Hex(normalizedName),
-
-        ambiguous:
-          nameGroups.get(normalizedName).length > 1
-
+        ambiguous: nameGroups.get(normalizedName).length > 1
       });
     }
 
     let imported = 0;
-
     const writtenNameKeys = new Set();
-
-    /*
-      كل طالب يحتاج مستندين.
-      وفهرس الاسم مستند إضافي لكل اسم فريد.
-      نستخدم 100 طالب في الدفعة لتجنب تجاوز حد 500 كتابة.
-    */
 
     for (let i = 0; i < indexed.length; i += 100) {
 
       const batch = db.batch();
-
       const chunk = indexed.slice(i, i + 100);
 
       for (const item of chunk) {
@@ -1320,31 +1273,19 @@ $("importButton").onclick = async () => {
         const record = {
 
           studentNumber: r.studentId,
-
           name: r.name,
-
-          normalizedName:
-            normalizeStudentName(r.name),
-
+          normalizedName: normalizeStudentName(r.name),
           department: r.department,
-
           academicYear: r.academicYear,
-
           semester: r.semester,
-
           status: r.status,
-
           active: r.status !== "غير نشط",
 
           updatedAt:
             firebase.firestore.FieldValue.serverTimestamp()
-
         };
 
-        if (
-          r.total !== null &&
-          Number.isFinite(r.total)
-        ) {
+        if (r.total !== null && Number.isFinite(r.total)) {
           record.total = r.total;
         }
 
@@ -1355,17 +1296,11 @@ $("importButton").onclick = async () => {
         const result = {
 
           studentNumber: r.studentId,
-
           name: r.name,
-
           department: r.department,
-
           academicYear: r.academicYear,
-
           semester: r.semester,
-
           status: r.status,
-
           blocked: r.status === "محجوب",
 
           decision: failed
@@ -1373,18 +1308,13 @@ $("importButton").onclick = async () => {
             : r.decision,
 
           courses: r.courses,
-
           published: true,
 
           updatedAt:
             firebase.firestore.FieldValue.serverTimestamp()
-
         };
 
-        if (
-          r.total !== null &&
-          Number.isFinite(r.total)
-        ) {
+        if (r.total !== null && Number.isFinite(r.total)) {
           result.total = r.total;
         }
 
@@ -1392,40 +1322,19 @@ $("importButton").onclick = async () => {
           result.gpa = r.gpa;
         }
 
-        batch.set(
-          recordRef,
-          record,
-          { merge: true }
-        );
-
-        batch.set(
-          resultRef,
-          result,
-          { merge: true }
-        );
+        batch.set(recordRef, record, { merge: true });
+        batch.set(resultRef, result, { merge: true });
 
         if (!writtenNameKeys.has(item.key)) {
 
           batch.set(indexRef, {
 
             studentNumber: r.studentId,
-
             department: r.department,
-
             academicYear: r.academicYear,
-
             semester: r.semester,
-
             ambiguous: item.ambiguous,
-
             active: r.status !== "غير نشط",
-
-            /*
-              يجب أن تكون null عند إنشاء الفهرس.
-              الطالب يستطيع تحديثها إلى UID الخاص به
-              عند ربط حسابه.
-            */
-
             linkedUid: null,
 
             updatedAt:
@@ -1463,7 +1372,7 @@ $("importButton").onclick = async () => {
 
   } catch (err) {
 
-    console.error("Import error:", err);
+    console.error("IMPORT ERROR:", err);
 
     message(
       "importMessage",
@@ -1475,7 +1384,6 @@ $("importButton").onclick = async () => {
     $("importButton").disabled = false;
   }
 };
-
 
 /* =========================================================
    الإعلانات
@@ -1501,7 +1409,6 @@ function announcementIsCurrent(a) {
   const now = Date.now();
 
   const start = announcementDate(a.startsAt);
-
   const end = announcementDate(a.endsAt);
 
   return (
@@ -1510,91 +1417,64 @@ function announcementIsCurrent(a) {
   );
 }
 
-
-/* =========================================================
-   بطاقة الإعلان
-========================================================= */
-
 function announcementCard(id, a, admin = false) {
 
   const typeLabels = {
-
     info: "معلومات",
-
     important: "مهم",
-
     urgent: "عاجل"
-
   };
 
   const type = typeLabels[a.type] || "إعلان";
-
   const date = announcementDate(a.createdAt);
 
   return `
-
     <article class="announcement-card ${esc(a.type || "info")}">
 
       <div class="announcement-top">
-
-        <span class="announcement-type">
-          ${type}
-        </span>
-
-        <small>
-          ${date ? date.toLocaleString("ar") : "حديثاً"}
-        </small>
-
+        <span class="announcement-type">${type}</span>
+        <small>${date ? date.toLocaleString("ar") : "حديثاً"}</small>
       </div>
 
       <h3>${esc(a.title)}</h3>
-
       <p>${esc(a.body).replace(/\n/g, "<br>")}</p>
 
       ${admin ? `
-
         <div class="announcement-actions">
 
           <span class="muted">
             ${a.published ? "منشور" : "مسودة"}
           </span>
 
-          <button
-            class="outline"
+          <button class="outline"
             onclick="editAnnouncement('${id}')">
             تعديل
           </button>
 
-          <button
-            class="outline"
+          <button class="outline"
             onclick="toggleAnnouncement('${id}',${!a.published})">
             ${a.published ? "إيقاف النشر" : "نشر"}
           </button>
 
-          <button
-            class="danger-button"
+          <button class="danger-button"
             onclick="deleteAnnouncement('${id}')">
             حذف
           </button>
 
         </div>
-
       ` : ""}
 
     </article>
-
   `;
 }
 
-
 /* =========================================================
-   إعلانات الطالب - تحديث مباشر
+   إعلانات الطالب
 ========================================================= */
 
 function listenStudentAnnouncements() {
 
   if (announcementsUnsubscribe) {
-
     announcementsUnsubscribe();
   }
 
@@ -1620,21 +1500,20 @@ function listenStudentAnnouncements() {
         });
 
       $("studentAnnouncements").innerHTML = items.length
-        ? items.map(a =>
-            announcementCard(a.id, a)
-          ).join("")
+        ? items.map(a => announcementCard(a.id, a)).join("")
         : '<p class="muted">لا توجد إعلانات جديدة حالياً.</p>';
 
     }, err => {
 
-      console.error("Student announcements:", err);
+      console.error("STUDENT ANNOUNCEMENTS ERROR:", err);
 
       $("studentAnnouncements").innerHTML =
-        '<p class="muted">تعذر تحميل الإعلانات. تحقق من قواعد Firestore.</p>';
+        '<p class="muted">تعذر تحميل الإعلانات: ' +
+        esc(friendlyError(err)) +
+        '</p>';
 
     });
 }
-
 
 /* =========================================================
    إعلانات المدير
@@ -1660,7 +1539,7 @@ async function loadAdminAnnouncements() {
 
   } catch (e) {
 
-    console.error("Admin announcements:", e);
+    console.error("ADMIN ANNOUNCEMENTS ERROR:", e);
 
     $("adminAnnouncementsList").innerHTML =
       '<p class="message">تعذر تحميل الإعلانات: ' +
@@ -1669,9 +1548,8 @@ async function loadAdminAnnouncements() {
   }
 }
 
-
 /* =========================================================
-   إعادة ضبط نموذج الإعلان
+   نموذج الإعلان
 ========================================================= */
 
 function resetAnnouncementForm() {
@@ -1680,16 +1558,10 @@ function resetAnnouncementForm() {
 
   $("announcementForm").reset();
 
-  $("announcementSave").textContent =
-    "نشر الإعلان";
+  $("announcementSave").textContent = "نشر الإعلان";
 
   $("announcementCancel").classList.add("hidden");
 }
-
-
-/* =========================================================
-   تعديل إعلان
-========================================================= */
 
 window.editAnnouncement = async id => {
 
@@ -1706,20 +1578,14 @@ window.editAnnouncement = async id => {
 
     editingAnnouncementId = id;
 
-    $("announcementTitle").value =
-      a.title || "";
-
-    $("announcementBody").value =
-      a.body || "";
-
-    $("announcementType").value =
-      a.type || "info";
+    $("announcementTitle").value = a.title || "";
+    $("announcementBody").value = a.body || "";
+    $("announcementType").value = a.type || "info";
 
     $("announcementPublished").checked =
       a.published === true;
 
     const start = announcementDate(a.startsAt);
-
     const end = announcementDate(a.endsAt);
 
     $("announcementStart").value = start
@@ -1736,8 +1602,7 @@ window.editAnnouncement = async id => {
         ).toISOString().slice(0, 16)
       : "";
 
-    $("announcementSave").textContent =
-      "حفظ التعديلات";
+    $("announcementSave").textContent = "حفظ التعديلات";
 
     $("announcementCancel").classList.remove("hidden");
 
@@ -1748,29 +1613,19 @@ window.editAnnouncement = async id => {
 
   } catch (err) {
 
-    alert(
-      "تعذر فتح الإعلان: " + friendlyError(err)
-    );
+    alert("تعذر فتح الإعلان: " + friendlyError(err));
   }
 };
-
-
-/* =========================================================
-   نشر / إيقاف إعلان
-========================================================= */
 
 window.toggleAnnouncement = async (id, published) => {
 
   try {
 
-    const ref = db
-      .collection("announcements")
-      .doc(id);
+    const ref = db.collection("announcements").doc(id);
 
     const before = await ref.get();
 
     if (!before.exists) {
-
       throw new Error("الإعلان غير موجود.");
     }
 
@@ -1799,7 +1654,7 @@ window.toggleAnnouncement = async (id, published) => {
         );
 
         alert(
-          "تم نشر الإعلان وإرسال طلب الإشعار. تحقق من سجل Apps Script للتأكد من التنفيذ."
+          "تم نشر الإعلان وإرسال طلب الإشعار. تحقق من سجل Apps Script."
         );
 
       } catch (pushError) {
@@ -1813,17 +1668,9 @@ window.toggleAnnouncement = async (id, published) => {
 
   } catch (e) {
 
-    alert(
-      "تعذر تغيير حالة الإعلان: " +
-      friendlyError(e)
-    );
+    alert("تعذر تغيير حالة الإعلان: " + friendlyError(e));
   }
 };
-
-
-/* =========================================================
-   حذف إعلان
-========================================================= */
 
 window.deleteAnnouncement = async id => {
 
@@ -1842,28 +1689,18 @@ window.deleteAnnouncement = async id => {
 
   } catch (e) {
 
-    alert(
-      "تعذر حذف الإعلان: " +
-      friendlyError(e)
-    );
+    alert("تعذر حذف الإعلان: " + friendlyError(e));
   }
 };
-
-
-/* =========================================================
-   حفظ إعلان جديد أو تعديل إعلان
-========================================================= */
 
 $("announcementForm").addEventListener("submit", async e => {
 
   e.preventDefault();
 
   const title = $("announcementTitle").value.trim();
-
   const body = $("announcementBody").value.trim();
 
   if (!title || !body) {
-
     return message(
       "announcementMessage",
       "اكتب عنوان الإعلان ونصه."
@@ -1871,7 +1708,6 @@ $("announcementForm").addEventListener("submit", async e => {
   }
 
   const start = $("announcementStart").value;
-
   const end = $("announcementEnd").value;
 
   if (
@@ -1879,7 +1715,6 @@ $("announcementForm").addEventListener("submit", async e => {
     end &&
     new Date(end) <= new Date(start)
   ) {
-
     return message(
       "announcementMessage",
       "تاريخ النهاية يجب أن يكون بعد تاريخ البداية."
@@ -1887,7 +1722,6 @@ $("announcementForm").addEventListener("submit", async e => {
   }
 
   if (!auth.currentUser) {
-
     return message(
       "announcementMessage",
       "يجب تسجيل الدخول بحساب المدير."
@@ -1899,42 +1733,31 @@ $("announcementForm").addEventListener("submit", async e => {
     const role = await getUserRole(auth.currentUser.uid);
 
     if (role !== "admin") {
-
-      throw new Error(
-        "هذه العملية متاحة للمدير فقط."
-      );
+      throw new Error("هذه العملية متاحة للمدير فقط.");
     }
 
     const payload = {
 
       title,
-
       body,
 
       type: $("announcementType").value,
 
-      published:
-        $("announcementPublished").checked,
+      published: $("announcementPublished").checked,
 
       startsAt: start
-        ? firebase.firestore.Timestamp.fromDate(
-            new Date(start)
-          )
+        ? firebase.firestore.Timestamp.fromDate(new Date(start))
         : null,
 
       endsAt: end
-        ? firebase.firestore.Timestamp.fromDate(
-            new Date(end)
-          )
+        ? firebase.firestore.Timestamp.fromDate(new Date(end))
         : null,
 
       updatedAt:
         firebase.firestore.FieldValue.serverTimestamp()
-
     };
 
     let savedId = editingAnnouncementId;
-
     let shouldNotify = false;
 
     if (editingAnnouncementId) {
@@ -1946,12 +1769,10 @@ $("announcementForm").addEventListener("submit", async e => {
       const before = await ref.get();
 
       if (!before.exists) {
-
         throw new Error("الإعلان غير موجود.");
       }
 
-      const wasPublished =
-        before.data().published === true;
+      const wasPublished = before.data().published === true;
 
       await ref.update(payload);
 
@@ -1975,7 +1796,6 @@ $("announcementForm").addEventListener("submit", async e => {
           firebase.firestore.FieldValue.serverTimestamp(),
 
         createdBy: auth.currentUser.uid
-
       });
 
       shouldNotify = payload.published === true;
@@ -2004,7 +1824,7 @@ $("announcementForm").addEventListener("submit", async e => {
 
         message(
           "announcementMessage",
-          "تم حفظ الإعلان وإرسال طلب الإشعار. تحقق من سجل Apps Script.",
+          "تم حفظ الإعلان وإرسال طلب الإشعار.",
           true
         );
 
@@ -2020,21 +1840,16 @@ $("announcementForm").addEventListener("submit", async e => {
 
   } catch (err) {
 
+    console.error("SAVE ANNOUNCEMENT ERROR:", err);
+
     message(
       "announcementMessage",
-      "تعذر حفظ الإعلان: " +
-      friendlyError(err)
+      "تعذر حفظ الإعلان: " + friendlyError(err)
     );
   }
 });
 
-
-/* =========================================================
-   إلغاء تعديل الإعلان
-========================================================= */
-
 $("announcementCancel").onclick = resetAnnouncementForm;
-
 
 /* =========================================================
    تحميل سجلات الطلاب للمدير
@@ -2064,36 +1879,28 @@ async function loadStudents() {
           const s = d.data();
 
           return `
-
             <tr>
-
               <td>${esc(s.studentNumber)}</td>
-
               <td>${esc(s.name)}</td>
-
               <td>${esc(s.department)}</td>
-
               <td>${esc(s.semester)}</td>
-
               <td>${esc(s.total ?? "—")}</td>
-
               <td>${esc(s.status || s.decision || "نشط")}</td>
-
             </tr>
-
           `;
 
         }).join("");
 
   } catch (e) {
 
-    console.error("Load students:", e);
+    console.error("LOAD STUDENTS ERROR:", e);
 
     body.innerHTML =
-      "<tr><td colspan='6'>تعذر تحميل البيانات. تحقق من صلاحيات Firestore.</td></tr>";
+      "<tr><td colspan='6'>تعذر تحميل سجلات الطلاب: " +
+      esc(e.code || e.message) +
+      "</td></tr>";
   }
 }
-
 
 /* =========================================================
    نهاية app.js
