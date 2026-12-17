@@ -1,4 +1,3 @@
-
 const firebaseConfig = {
   apiKey: "AIzaSyA1dvN7SAv0Tmt-DA1xVharSuECXxJGh8M",
   authDomain: "results-28807.firebaseapp.com",
