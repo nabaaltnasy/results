@@ -940,3 +940,12 @@ async function loadStudents() {
     `;
   }
 }
+window.addEventListener("error", function (event) {
+  console.error("JavaScript Error:", event.message);
+  console.error("File:", event.filename);
+  console.error("Line:", event.lineno);
+});
+
+window.addEventListener("unhandledrejection", function (event) {
+  console.error("Promise Error:", event.reason);
+});
