@@ -1,9 +1,19 @@
 
+/* =========================================================
+   Student Results PRO
+   Firebase Authentication + Firestore
+   Excel Import - No Cloud Functions
+========================================================= */
+
 const $ = id => document.getElementById(id);
 
 let parsedRows = [];
 let loginMode = "student";
 let currentStudentId = null;
+
+/* =========================================================
+   General helpers
+========================================================= */
 
 function show(view) {
   ["authView", "studentView", "adminView"].forEach(id => {
@@ -12,8 +22,11 @@ function show(view) {
 }
 
 function message(id, text, good = false) {
-  $(id).textContent = text;
-  $(id).className = "message " + (good ? "success" : "");
+  const element = $(id);
+  if (!element) return;
+
+  element.textContent = text;
+  element.className = "message " + (good ? "success" : "");
 }
 
 function cleanId(v) {
@@ -22,8 +35,11 @@ function cleanId(v) {
 
 function esc(v) {
   return String(v ?? "").replace(/[&<>"']/g, c => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;",
-    '"': "&quot;", "'": "&#39;"
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
   }[c]));
 }
 
@@ -31,8 +47,13 @@ function studentEmail(number) {
   return `${number.toLowerCase()}@students.results.local`;
 }
 
+/* =========================================================
+   Login mode
+========================================================= */
+
 function setLoginMode(mode) {
   loginMode = mode;
+
   const admin = mode === "admin";
 
   $("identityLabel").textContent = admin
@@ -40,6 +61,7 @@ function setLoginMode(mode) {
     : "الرقم الجامعي";
 
   $("studentNumber").type = admin ? "email" : "text";
+
   $("studentNumber").placeholder = admin
     ? "example@university.edu"
     : "أدخل الرقم الجامعي";
@@ -50,22 +72,33 @@ function setLoginMode(mode) {
 
   $("studentMode").classList.toggle("active", !admin);
   $("adminMode").classList.toggle("active", admin);
+
   $("registerArea").classList.toggle("hidden", admin);
 
   $("studentNumber").value = "";
   $("password").value = "";
+
   message("authMessage", "");
 }
 
 $("studentMode").onclick = () => setLoginMode("student");
 $("adminMode").onclick = () => setLoginMode("admin");
 
+/* =========================================================
+   User role
+========================================================= */
+
 async function getUserRole(uid) {
   const snap = await db.collection("roles").doc(uid).get();
+
   return snap.exists
     ? String(snap.data().role || "").toLowerCase()
     : "student";
 }
+
+/* =========================================================
+   Login
+========================================================= */
 
 $("loginForm").addEventListener("submit", async e => {
   e.preventDefault();
@@ -73,13 +106,17 @@ $("loginForm").addEventListener("submit", async e => {
   const identity = cleanId($("studentNumber").value);
   const password = $("password").value;
 
-  if (loginMode === "student" &&
-      !/^[0-9A-Za-z_-]{3,30}$/.test(identity)) {
+  if (
+    loginMode === "student" &&
+    !/^[0-9A-Za-z_-]{3,30}$/.test(identity)
+  ) {
     return message("authMessage", "تحقق من الرقم الجامعي.");
   }
 
-  if (loginMode === "admin" &&
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identity)) {
+  if (
+    loginMode === "admin" &&
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identity)
+  ) {
     return message("authMessage", "أدخل بريداً إلكترونياً صحيحاً.");
   }
 
@@ -108,6 +145,7 @@ $("loginForm").addEventListener("submit", async e => {
 
   } catch (err) {
     console.error(err);
+
     message(
       "authMessage",
       err.code === "auth/invalid-credential" ||
@@ -119,7 +157,10 @@ $("loginForm").addEventListener("submit", async e => {
   }
 });
 
-// إنشاء حساب الطالب لأول مرة
+/* =========================================================
+   Student registration
+========================================================= */
+
 $("registerForm").addEventListener("submit", async e => {
   e.preventDefault();
 
@@ -171,7 +212,6 @@ $("registerForm").addEventListener("submit", async e => {
 
     const uid = credential.user.uid;
 
-    // المطالبة بالرقم الجامعي وإنشاء ملف الطالب في عملية ذرية.
     const batch = db.batch();
 
     batch.update(enrollmentRef, {
@@ -191,7 +231,11 @@ $("registerForm").addEventListener("submit", async e => {
 
     await batch.commit();
 
-    message("authMessage", "تم إنشاء حسابك بنجاح. جارٍ فتح النتيجة...", true);
+    message(
+      "authMessage",
+      "تم إنشاء حسابك بنجاح. جارٍ فتح النتيجة...",
+      true
+    );
 
     await routeUser(credential.user);
 
@@ -203,14 +247,17 @@ $("registerForm").addEventListener("submit", async e => {
     if (err.code === "auth/email-already-in-use") {
       text = "هذا الرقم الجامعي لديه حساب بالفعل. استخدم تسجيل الدخول.";
     } else if (err.code === "permission-denied") {
-      text = "رفضت قواعد Firestore العملية. تحقق من نشر القواعد الجديدة.";
+      text = "رفضت قواعد Firestore العملية. تحقق من صلاحيات التسجيل.";
     }
 
     message("authMessage", text);
   }
 });
 
-// توجيه المستخدم
+/* =========================================================
+   Route user
+========================================================= */
+
 async function routeUser(user) {
   const role = await getUserRole(user.uid);
 
@@ -225,25 +272,37 @@ async function routeUser(user) {
   if (!doc.exists || doc.data().active !== true) {
     await auth.signOut();
     show("authView");
-    message("authMessage", "هذا الحساب غير مرتبط بطالب معتمد.");
+
+    message(
+      "authMessage",
+      "هذا الحساب غير مرتبط بطالب معتمد."
+    );
+
     return;
   }
 
   const student = doc.data();
+
   currentStudentId = student.studentNumber;
 
   $("studentName").textContent = "مرحباً، " + student.name;
+
   $("studentMeta").textContent =
     `الرقم الجامعي: ${student.studentNumber} · ${student.department || ""}`;
 
   await loadOwnResult(student);
+
   show("studentView");
 }
 
-// التحقق من الرسوب
+/* =========================================================
+   Course failure detection
+========================================================= */
+
 function isCourseFailed(course) {
-  const label = String(course.gradeLabel || course.grade || "")
-    .trim().toUpperCase();
+  const label = String(
+    course.gradeLabel || course.grade || ""
+  ).trim().toUpperCase();
 
   if (course.failed === true) return true;
 
@@ -251,17 +310,22 @@ function isCourseFailed(course) {
     return true;
   }
 
-  if (course.grade !== null &&
-      course.grade !== undefined &&
-      course.grade !== "" &&
-      Number.isFinite(Number(course.grade))) {
+  if (
+    course.grade !== null &&
+    course.grade !== undefined &&
+    course.grade !== "" &&
+    Number.isFinite(Number(course.grade))
+  ) {
     return Number(course.grade) < 50;
   }
 
   return false;
 }
 
-// عرض نتيجة الطالب
+/* =========================================================
+   Student result
+========================================================= */
+
 async function loadOwnResult(student) {
   const snap = await db.collection("results")
     .doc(student.studentNumber)
@@ -276,21 +340,33 @@ async function loadOwnResult(student) {
 
   const r = snap.data();
 
-  if (String(r.status || "").trim() === "محجوب" || r.blocked === true) {
+  if (
+    String(r.status || "").trim() === "محجوب" ||
+    r.blocked === true
+  ) {
     host.innerHTML = `
       <div class="blocked-box">
         <div class="blocked-icon">🔒</div>
         <h2>قم بمراجعة الإدارة</h2>
-        <p class="muted">نتيجتك محجوبة حالياً. يرجى مراجعة إدارة الكلية.</p>
-      </div>`;
+        <p class="muted">
+          نتيجتك محجوبة حالياً. يرجى مراجعة إدارة الكلية.
+        </p>
+      </div>
+    `;
     return;
   }
 
   const courses = Array.isArray(r.courses) ? r.courses : [];
   const failed = courses.filter(isCourseFailed);
-  const decision = failed.length ? "ملحق" : (r.decision || "ناجح");
 
-  const failedNames = failed.map(c => c.name).filter(Boolean);
+  const decision = failed.length
+    ? "ملحق"
+    : (r.decision || "ناجح");
+
+  const failedNames = failed
+    .map(c => c.name)
+    .filter(Boolean);
+
   const failedText = failedNames.length
     ? ` (${failedNames.map(esc).join("، ")})`
     : "";
@@ -300,52 +376,97 @@ async function loadOwnResult(student) {
       <table>
         <thead>
           <tr>
-            <th>المقرر</th><th>التقدير</th><th>الدرجة</th><th>الحالة</th>
+            <th>المقرر</th>
+            <th>التقدير</th>
+            <th>الدرجة</th>
+            <th>الحالة</th>
           </tr>
         </thead>
         <tbody>
           ${courses.map(c => {
-            const isFailed = isCourseFailed(c);
+            const failedCourse = isCourseFailed(c);
+
             const gradeDisplay = c.gradeLabel ||
-              (c.grade !== null && c.grade !== undefined ? c.grade : "—");
-            const numeric = c.grade !== null && c.grade !== undefined
-              ? c.grade : "—";
+              (c.grade !== null && c.grade !== undefined
+                ? c.grade
+                : "—");
+
+            const numeric = c.grade !== null &&
+              c.grade !== undefined
+                ? c.grade
+                : "—";
 
             return `
               <tr>
                 <td>${esc(c.name)}</td>
                 <td>${esc(gradeDisplay)}</td>
                 <td>${esc(numeric)}</td>
-                <td class="${isFailed ? "danger" : "success"}">
-                  ${isFailed ? "ملحق" : "مجتاز"}
+                <td class="${failedCourse ? "danger" : "success"}">
+                  ${failedCourse ? "ملحق" : "مجتاز"}
                 </td>
-              </tr>`;
+              </tr>
+            `;
           }).join("")}
         </tbody>
       </table>
-    </div>` : `<p class="muted">لا توجد تفاصيل مقررات.</p>`;
+    </div>
+  ` : `<p class="muted">لا توجد تفاصيل مقررات.</p>`;
 
   host.innerHTML = `
     <h2>النتيجة الدراسية</h2>
+
     <div class="result-grid">
-      <div class="metric"><small>السنة الدراسية</small><b>${esc(r.academicYear || "—")}</b></div>
-      <div class="metric"><small>الفصل الدراسي</small><b>${esc(r.semester || "—")}</b></div>
-      <div class="metric"><small>المجموع</small><b>${esc(r.total ?? "—")}</b></div>
-      <div class="metric"><small>المعدل</small><b>${esc(r.gpa || "—")}</b></div>
+      <div class="metric">
+        <small>السنة الدراسية</small>
+        <b>${esc(r.academicYear || "—")}</b>
+      </div>
+
+      <div class="metric">
+        <small>الفصل الدراسي</small>
+        <b>${esc(r.semester || "—")}</b>
+      </div>
+
+      <div class="metric">
+        <small>المجموع</small>
+        <b>${esc(r.total ?? "—")}</b>
+      </div>
+
+      <div class="metric">
+        <small>المعدل</small>
+        <b>${esc(r.gpa || "—")}</b>
+      </div>
+
       <div class="metric">
         <small>النتيجة</small>
-        <b class="${failed.length ? "danger" : "success"}">${esc(decision)}${failedText}</b>
+        <b class="${failed.length ? "danger" : "success"}">
+          ${esc(decision)}${failedText}
+        </b>
       </div>
     </div>
+
     ${courseRows}
+
     <p class="muted">
       آخر تحديث:
-      ${r.updatedAt?.toDate ? r.updatedAt.toDate().toLocaleString("ar") : "—"}
-    </p>`;
+      ${
+        r.updatedAt?.toDate
+          ? r.updatedAt.toDate().toLocaleString("ar")
+          : "—"
+      }
+    </p>
+  `;
 }
+
+/* =========================================================
+   Logout
+========================================================= */
 
 $("logoutStudent").onclick = () => auth.signOut();
 $("logoutAdmin").onclick = () => auth.signOut();
+
+/* =========================================================
+   Auth state
+========================================================= */
 
 auth.onAuthStateChanged(async user => {
   if (!user) {
@@ -357,12 +478,20 @@ auth.onAuthStateChanged(async user => {
     await routeUser(user);
   } catch (e) {
     console.error(e);
+
     show("authView");
-    message("authMessage", "تعذر تحميل بيانات الحساب: " + (e.message || e));
+
+    message(
+      "authMessage",
+      "تعذر تحميل بيانات الحساب: " + (e.message || e)
+    );
   }
 });
 
-// قراءة عناوين Excel
+/* =========================================================
+   Excel headers
+========================================================= */
+
 function normalizeHeader(value) {
   return String(value ?? "")
     .trim()
@@ -372,52 +501,100 @@ function normalizeHeader(value) {
 }
 
 const headerAliases = {
-  studentId: ["رقم الطالب", "الرقم الجامعي", "studentId", "studentNumber"],
+  studentId: [
+    "رقم الطالب",
+    "الرقم الجامعي",
+    "studentId",
+    "studentNumber"
+  ],
+
   name: ["اسم الطالب", "name"],
+
   department: ["التخصص", "القسم", "department"],
-  academicYear: ["السنة الدراسية", "العام الدراسي", "academicYear"],
-  semester: ["الفصل الدراسي", "الفصل", "semester"],
+
+  academicYear: [
+    "السنة الدراسية",
+    "العام الدراسي",
+    "academicYear"
+  ],
+
+  semester: [
+    "الفصل الدراسي",
+    "الفصل",
+    "semester"
+  ],
+
   total: ["المجموع", "total"],
+
   gpa: ["المعدل", "gpa"],
+
   status: ["الحالة", "status"],
+
   decision: ["القرار", "decision"]
 };
 
 function findColumn(headers, field) {
   const aliases = headerAliases[field].map(normalizeHeader);
-  return headers.findIndex(h => aliases.includes(normalizeHeader(h)));
+
+  return headers.findIndex(h =>
+    aliases.includes(normalizeHeader(h))
+  );
 }
 
 function cellValue(row, index) {
-  return index >= 0 ? String(row[index] ?? "").trim() : "";
+  return index >= 0
+    ? String(row[index] ?? "").trim()
+    : "";
 }
+
+/* =========================================================
+   Parse course grades
+========================================================= */
 
 function parseCourseGrade(value) {
   const raw = String(value ?? "").trim();
+
   if (!raw) return null;
 
   const normalized = raw.toUpperCase();
   const numeric = Number(raw);
-  const isNumeric = raw !== "" && Number.isFinite(numeric);
 
-  const failedLabels = ["F", "F+", "راسب", "رسوب", "محروم"];
+  const isNumeric =
+    raw !== "" && Number.isFinite(numeric);
+
+  const failedLabels = [
+    "F",
+    "F+",
+    "راسب",
+    "رسوب",
+    "محروم"
+  ];
 
   return {
     grade: isNumeric ? numeric : null,
     gradeLabel: raw,
-    failed: failedLabels.includes(normalized) || (isNumeric && numeric < 50)
+    failed:
+      failedLabels.includes(normalized) ||
+      (isNumeric && numeric < 50)
   };
 }
 
-// اختيار وقراءة Excel
+/* =========================================================
+   Read Excel file
+========================================================= */
+
 $("excelFile").addEventListener("change", async e => {
   parsedRows = [];
+
   const file = e.target.files[0];
+
   if (!file) return;
 
   try {
     const data = await file.arrayBuffer();
+
     const wb = XLSX.read(data, { type: "array" });
+
     const sheet = wb.Sheets[wb.SheetNames[0]];
 
     const matrix = XLSX.utils.sheet_to_json(sheet, {
@@ -427,18 +604,30 @@ $("excelFile").addEventListener("change", async e => {
     });
 
     if (matrix.length < 2) {
-      throw new Error("ملف Excel فارغ أو لا يحتوي على بيانات.");
+      throw new Error(
+        "ملف Excel فارغ أو لا يحتوي على بيانات."
+      );
     }
 
-    const headers = matrix[0].map(h => String(h ?? "").trim());
+    const headers = matrix[0].map(h =>
+      String(h ?? "").trim()
+    );
+
     const indexes = {};
 
     Object.keys(headerAliases).forEach(field => {
       indexes[field] = findColumn(headers, field);
     });
 
-    const required = ["studentId", "name", "department"];
-    const missing = required.filter(f => indexes[f] < 0);
+    const required = [
+      "studentId",
+      "name",
+      "department"
+    ];
+
+    const missing = required.filter(
+      f => indexes[f] < 0
+    );
 
     if (missing.length) {
       const names = {
@@ -446,80 +635,149 @@ $("excelFile").addEventListener("change", async e => {
         name: "اسم الطالب",
         department: "التخصص"
       };
-      throw new Error("الأعمدة الأساسية الناقصة: " +
-        missing.map(f => names[f]).join("، "));
+
+      throw new Error(
+        "الأعمدة الأساسية الناقصة: " +
+        missing.map(f => names[f]).join("، ")
+      );
     }
 
     const knownIndexes = new Set(
       Object.values(indexes).filter(i => i >= 0)
     );
 
-    const courseColumns = headers.map((name, index) => ({ name, index }))
-      .filter(c => c.name && !knownIndexes.has(c.index));
+    const courseColumns = headers
+      .map((name, index) => ({ name, index }))
+      .filter(c =>
+        c.name && !knownIndexes.has(c.index)
+      );
 
     if (!courseColumns.length) {
-      throw new Error("لم يتم العثور على أعمدة المقررات.");
+      throw new Error(
+        "لم يتم العثور على أعمدة المقررات."
+      );
     }
 
     parsedRows = matrix.slice(1)
-      .filter(row => row.some(cell => String(cell ?? "").trim() !== ""))
+      .filter(row =>
+        row.some(cell =>
+          String(cell ?? "").trim() !== ""
+        )
+      )
       .map(row => {
-        const courses = courseColumns.map(col => {
-          const raw = String(row[col.index] ?? "").trim();
-          if (!raw) return null;
-          const parsed = parseCourseGrade(raw);
+        const courses = courseColumns
+          .map(col => {
+            const raw = String(
+              row[col.index] ?? ""
+            ).trim();
 
-          return {
-            name: col.name,
-            grade: parsed.grade,
-            gradeLabel: parsed.gradeLabel,
-            failed: parsed.failed
-          };
-        }).filter(Boolean);
+            if (!raw) return null;
 
-        const totalText = cellValue(row, indexes.total);
-        const total = totalText === "" ? null : Number(totalText);
+            const parsed = parseCourseGrade(raw);
 
-        const failedCourses = courses.filter(c => c.failed);
-        const originalDecision = cellValue(row, indexes.decision);
+            return {
+              name: col.name,
+              grade: parsed.grade,
+              gradeLabel: parsed.gradeLabel,
+              failed: parsed.failed
+            };
+          })
+          .filter(Boolean);
+
+        const totalText = cellValue(
+          row,
+          indexes.total
+        );
+
+        const total = totalText === ""
+          ? null
+          : Number(totalText);
+
+        const failedCourses = courses.filter(
+          c => c.failed
+        );
+
+        const originalDecision = cellValue(
+          row,
+          indexes.decision
+        );
 
         return {
-          studentId: cleanId(cellValue(row, indexes.studentId)),
+          studentId: cleanId(
+            cellValue(row, indexes.studentId)
+          ),
+
           name: cellValue(row, indexes.name),
-          department: cellValue(row, indexes.department),
-          academicYear: cellValue(row, indexes.academicYear),
-          semester: cellValue(row, indexes.semester),
+
+          department: cellValue(
+            row,
+            indexes.department
+          ),
+
+          academicYear: cellValue(
+            row,
+            indexes.academicYear
+          ),
+
+          semester: cellValue(
+            row,
+            indexes.semester
+          ),
+
           total,
+
           gpa: cellValue(row, indexes.gpa),
-          status: cellValue(row, indexes.status) || "نشط",
-          decision: failedCourses.length ? "ملحق" : (originalDecision || "ناجح"),
+
+          status:
+            cellValue(row, indexes.status) || "نشط",
+
+          decision: failedCourses.length
+            ? "ملحق"
+            : (originalDecision || "ناجح"),
+
           courses
         };
       });
 
-    if (!parsedRows.length) throw new Error("لا توجد سجلات طلاب.");
+    if (!parsedRows.length) {
+      throw new Error("لا توجد سجلات طلاب.");
+    }
 
     for (const r of parsedRows) {
       if (!r.studentId || !r.name || !r.department) {
-        throw new Error("تأكد من وجود رقم الطالب والاسم والتخصص لكل طالب.");
+        throw new Error(
+          "تأكد من وجود رقم الطالب والاسم والتخصص لكل طالب."
+        );
       }
 
       if (!/^[0-9A-Za-z_-]{3,30}$/.test(r.studentId)) {
-        throw new Error(`الرقم الجامعي غير صالح: ${r.studentId}`);
+        throw new Error(
+          `الرقم الجامعي غير صالح: ${r.studentId}`
+        );
       }
 
-      if (r.total !== null && !Number.isFinite(r.total)) {
-        throw new Error(`المجموع غير صحيح للطالب ${r.studentId}.`);
+      if (
+        r.total !== null &&
+        !Number.isFinite(r.total)
+      ) {
+        throw new Error(
+          `المجموع غير صحيح للطالب ${r.studentId}.`
+        );
       }
 
       if (!r.courses.length) {
-        throw new Error(`لا توجد تقديرات مقررات للطالب ${r.studentId}.`);
+        throw new Error(
+          `لا توجد تقديرات مقررات للطالب ${r.studentId}.`
+        );
       }
     }
 
     const ids = parsedRows.map(r => r.studentId);
+
     if (new Set(ids).size !== ids.length) {
-      throw new Error("يوجد رقم جامعي مكرر داخل الملف.");
+      throw new Error(
+        "يوجد رقم جامعي مكرر داخل الملف."
+      );
     }
 
     renderPreview(parsedRows);
@@ -532,16 +790,25 @@ $("excelFile").addEventListener("change", async e => {
 
   } catch (err) {
     console.error(err);
+
     parsedRows = [];
-    message("importMessage", err.message || "حدث خطأ أثناء قراءة الملف.");
+
+    message(
+      "importMessage",
+      err.message || "حدث خطأ أثناء قراءة الملف."
+    );
   }
 });
 
-// معاينة Excel
+/* =========================================================
+   Excel preview
+========================================================= */
+
 function renderPreview(rows) {
   $("previewWrap").classList.remove("hidden");
 
   const first = rows[0];
+
   const cols = [
     { key: "studentId", label: "رقم الطالب" },
     { key: "name", label: "اسم الطالب" },
@@ -550,15 +817,24 @@ function renderPreview(rows) {
     { key: "semester", label: "الفصل الدراسي" },
     { key: "total", label: "المجموع" },
     { key: "gpa", label: "المعدل" },
+
     ...first.courses.map(c => ({
       key: "course:" + c.name,
       label: c.name
     })),
+
     { key: "decision", label: "القرار" }
   ];
 
   $("previewTable").innerHTML = `
-    <thead><tr>${cols.map(c => `<th>${esc(c.label)}</th>`).join("")}</tr></thead>
+    <thead>
+      <tr>
+        ${cols.map(c =>
+          `<th>${esc(c.label)}</th>`
+        ).join("")}
+      </tr>
+    </thead>
+
     <tbody>
       ${rows.slice(0, 10).map(r => `
         <tr>
@@ -567,8 +843,14 @@ function renderPreview(rows) {
 
             if (c.key.startsWith("course:")) {
               const name = c.key.slice(7);
-              const course = r.courses.find(x => x.name === name);
-              value = course ? course.gradeLabel : "";
+
+              const course = r.courses.find(
+                x => x.name === name
+              );
+
+              value = course
+                ? course.gradeLabel
+                : "";
             } else {
               value = r[c.key] ?? "";
             }
@@ -577,28 +859,51 @@ function renderPreview(rows) {
           }).join("")}
         </tr>
       `).join("")}
-    </tbody>`;
+    </tbody>
+  `;
 }
 
-// استيراد مباشر إلى Firestore بدون Cloud Functions
+/* =========================================================
+   Import Excel directly to Firestore
+   Fixed: independent serverTimestamp for each document
+========================================================= */
+
 $("importButton").onclick = async () => {
   if (!parsedRows.length) {
-    return message("importMessage", "اختر ملف Excel صالحاً أولاً.");
+    return message(
+      "importMessage",
+      "اختر ملف Excel صالحاً أولاً."
+    );
   }
 
   if (!auth.currentUser) {
-    return message("importMessage", "يجب تسجيل دخول المدير أولاً.");
+    return message(
+      "importMessage",
+      "يجب تسجيل دخول المدير أولاً."
+    );
   }
 
   try {
-    if (await getUserRole(auth.currentUser.uid) !== "admin") {
-      return message("importMessage", "هذه العملية متاحة للمدير فقط.");
+    if (
+      await getUserRole(auth.currentUser.uid) !== "admin"
+    ) {
+      return message(
+        "importMessage",
+        "هذه العملية متاحة للمدير فقط."
+      );
     }
   } catch (e) {
-    return message("importMessage", "تعذر التحقق من صلاحيات المدير.");
+    console.error(e);
+
+    return message(
+      "importMessage",
+      "تعذر التحقق من صلاحيات المدير."
+    );
   }
 
-  if (!confirm(`سيتم استيراد أو تحديث ${parsedRows.length} طالباً ونتائجهم. هل تريد المتابعة؟`)) {
+  if (!confirm(
+    `سيتم استيراد أو تحديث ${parsedRows.length} طالباً ونتائجهم. هل تريد المتابعة؟`
+  )) {
     return;
   }
 
@@ -607,20 +912,35 @@ $("importButton").onclick = async () => {
   try {
     let processed = 0;
 
-    // Firestore يسمح بحد أقصى 500 عملية في الدفعة.
-    // نستخدم 400 لتوفير هامش آمن.
-    for (let start = 0; start < parsedRows.length; start += 200) {
-      const part = parsedRows.slice(start, start + 200);
+    // 200 طالباً = 400 عملية كتابة كحد أقصى.
+    for (
+      let start = 0;
+      start < parsedRows.length;
+      start += 200
+    ) {
+      const part = parsedRows.slice(
+        start,
+        start + 200
+      );
+
       const batch = db.batch();
 
       for (const r of part) {
-        const enrollmentRef = db.collection("enrollments").doc(r.studentId);
-        const resultRef = db.collection("results").doc(r.studentId);
+        const enrollmentRef = db
+          .collection("enrollments")
+          .doc(r.studentId);
 
-        const failedCourses = r.courses.filter(c => c.failed);
+        const resultRef = db
+          .collection("results")
+          .doc(r.studentId);
+
+        const failedCourses = r.courses.filter(
+          c => c.failed
+        );
+
         const blocked = r.status.trim() === "محجوب";
 
-        // سجل اعتماد الطالب. لا نغيّر claimedBy عند تحديث البيانات.
+        // سجل اعتماد الطالب
         batch.set(enrollmentRef, {
           studentNumber: r.studentId,
           name: r.name,
@@ -628,10 +948,14 @@ $("importButton").onclick = async () => {
           academicYear: r.academicYear,
           semester: r.semester,
           active: !blocked,
-          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+
+          // قيمة مستقلة لهذا المستند
+          updatedAt:
+            firebase.firestore.FieldValue.serverTimestamp()
+
         }, { merge: true });
 
-        // النتيجة والمقررات
+        // نتيجة الطالب
         batch.set(resultRef, {
           studentNumber: r.studentId,
           name: r.name,
@@ -643,15 +967,22 @@ $("importButton").onclick = async () => {
           status: r.status,
           blocked,
           courses: r.courses,
+
           decision: failedCourses.length
             ? "ملحق"
             : (r.decision || "ناجح"),
+
           published: true,
-          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+
+          // قيمة مستقلة لهذا المستند أيضاً
+          updatedAt:
+            firebase.firestore.FieldValue.serverTimestamp()
+
         }, { merge: true });
       }
 
       await batch.commit();
+
       processed += part.length;
 
       message(
@@ -667,41 +998,60 @@ $("importButton").onclick = async () => {
     );
 
     parsedRows = [];
+
     $("excelFile").value = "";
+
     $("previewWrap").classList.add("hidden");
 
     await loadStudents();
 
   } catch (err) {
-    console.error(err);
+    console.error("Import error:", err);
 
     let reason = err.message || String(err);
 
     if (err.code === "permission-denied") {
-      reason = "تم رفض الكتابة. تحقق من صلاحيات المدير ومستند roles.";
+      reason =
+        "تم رفض الكتابة. تحقق من صلاحيات المدير ومستند roles.";
     }
 
-    message("importMessage", "فشل الاستيراد: " + reason);
+    message(
+      "importMessage",
+      "فشل الاستيراد: " + reason
+    );
 
   } finally {
     $("importButton").disabled = false;
   }
 };
 
-// تحميل سجلات الطلاب المعتمدة
+/* =========================================================
+   Load enrolled students
+========================================================= */
+
 async function loadStudents() {
   const body = $("studentsTable");
 
-  body.innerHTML = `<tr><td colspan="6">جارٍ التحميل...</td></tr>`;
+  body.innerHTML = `
+    <tr>
+      <td colspan="6">جارٍ التحميل...</td>
+    </tr>
+  `;
 
   try {
-    const snap = await db.collection("enrollments")
+    const snap = await db
+      .collection("enrollments")
       .orderBy("studentNumber")
       .limit(500)
       .get();
 
     if (snap.empty) {
-      body.innerHTML = `<tr><td colspan="6">لا توجد بيانات.</td></tr>`;
+      body.innerHTML = `
+        <tr>
+          <td colspan="6">لا توجد بيانات.</td>
+        </tr>
+      `;
+
       return;
     }
 
@@ -714,13 +1064,25 @@ async function loadStudents() {
           <td>${esc(s.name)}</td>
           <td>${esc(s.department)}</td>
           <td>${esc(s.semester || "—")}</td>
-          <td>${s.active === false ? "محجوب" : "معتمد"}</td>
-          <td>${s.claimedBy ? "تم إنشاء الحساب" : "لم يسجل بعد"}</td>
-        </tr>`;
+          <td>
+            ${s.active === false ? "محجوب" : "معتمد"}
+          </td>
+          <td>
+            ${s.claimedBy ? "تم إنشاء الحساب" : "لم يسجل بعد"}
+          </td>
+        </tr>
+      `;
     }).join("");
 
   } catch (e) {
     console.error(e);
-    body.innerHTML = `<tr><td colspan="6">تعذر تحميل البيانات: ${esc(e.message)}</td></tr>`;
+
+    body.innerHTML = `
+      <tr>
+        <td colspan="6">
+          تعذر تحميل البيانات: ${esc(e.message)}
+        </td>
+      </tr>
+    `;
   }
 }
