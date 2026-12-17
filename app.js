@@ -1,7 +1,10 @@
+
 /* =========================================================
    Student Results PRO
    Firebase Authentication + Firestore
-   Excel Import - No Cloud Functions
+   Excel Import
+   Decisions: محجوب / ناجح / ملحق
+   No Cloud Functions
 ========================================================= */
 
 const $ = id => document.getElementById(id);
@@ -10,12 +13,16 @@ let parsedRows = [];
 let loginMode = "student";
 let currentStudentId = null;
 
-/* General helpers */
+/* =========================================================
+   General Helpers
+========================================================= */
 
 function show(view) {
   ["authView", "studentView", "adminView"].forEach(id => {
     const element = $(id);
-    if (element) element.classList.toggle("hidden", id !== view);
+    if (element) {
+      element.classList.toggle("hidden", id !== view);
+    }
   });
 }
 
@@ -45,9 +52,15 @@ function studentEmail(number) {
   return `${number.toLowerCase()}@students.results.local`;
 }
 
-/* Firebase initialization check */
+/* =========================================================
+   Firebase Initialization Check
+========================================================= */
 
-if (typeof firebase === "undefined" || !firebase.apps || !firebase.apps.length) {
+if (
+  typeof firebase === "undefined" ||
+  !firebase.apps ||
+  !firebase.apps.length
+) {
   throw new Error(
     "Firebase غير مهيأ. تحقق من ترتيب ملفات Firebase و firebase-config.js."
   );
@@ -55,11 +68,13 @@ if (typeof firebase === "undefined" || !firebase.apps || !firebase.apps.length) 
 
 if (typeof auth === "undefined" || typeof db === "undefined") {
   throw new Error(
-    "auth أو db غير معرف. يجب أن يعرّف firebase-config.js المتغيرين auth و db."
+    "auth أو db غير معرف. تحقق من firebase-config.js."
   );
 }
 
-/* Login mode */
+/* =========================================================
+   Login Mode
+========================================================= */
 
 function setLoginMode(mode) {
   loginMode = mode;
@@ -94,7 +109,9 @@ function setLoginMode(mode) {
 $("studentMode").onclick = () => setLoginMode("student");
 $("adminMode").onclick = () => setLoginMode("admin");
 
-/* User role */
+/* =========================================================
+   User Role
+========================================================= */
 
 async function getUserRole(uid) {
   const snap = await db.collection("roles").doc(uid).get();
@@ -104,7 +121,9 @@ async function getUserRole(uid) {
     : "student";
 }
 
-/* Login */
+/* =========================================================
+   Login
+========================================================= */
 
 $("loginForm").addEventListener("submit", async e => {
   e.preventDefault();
@@ -163,7 +182,9 @@ $("loginForm").addEventListener("submit", async e => {
   }
 });
 
-/* Student registration */
+/* =========================================================
+   Student Registration
+========================================================= */
 
 $("registerForm").addEventListener("submit", async e => {
   e.preventDefault();
@@ -257,7 +278,9 @@ $("registerForm").addEventListener("submit", async e => {
   }
 });
 
-/* Route user */
+/* =========================================================
+   Route User
+========================================================= */
 
 async function routeUser(user) {
   const role = await getUserRole(user.uid);
@@ -291,12 +314,14 @@ async function routeUser(user) {
   $("studentMeta").textContent =
     `الرقم الجامعي: ${student.studentNumber} · ${student.department || ""}`;
 
-  await loadOwnResult(student);
-
   show("studentView");
+
+  await loadOwnResult(student);
 }
 
-/* Course failure detection */
+/* =========================================================
+   Course Failure Detection
+========================================================= */
 
 function isCourseFailed(course) {
   const label = String(
@@ -321,44 +346,61 @@ function isCourseFailed(course) {
   return false;
 }
 
-/* Student result */
+/* =========================================================
+   Student Result Display
+   Decision: محجوب / ناجح / ملحق
+========================================================= */
 
 async function loadOwnResult(student) {
+  const host = $("studentResult");
+
+  host.innerHTML = `
+    <p class="muted">جارٍ تحميل النتيجة...</p>
+  `;
+
   const snap = await db.collection("results")
     .doc(student.studentNumber)
     .get();
 
-  const host = $("studentResult");
-
   if (!snap.exists) {
-    host.innerHTML = "<h2>لا توجد نتيجة منشورة حالياً</h2>";
+    host.innerHTML = `
+      <div class="panel">
+        <h2>لا توجد نتيجة منشورة حالياً</h2>
+      </div>
+    `;
     return;
   }
 
   const r = snap.data();
 
-  if (
-    String(r.status || "").trim() === "محجوب" ||
-    r.blocked === true
-  ) {
+  // قرار الحجب: لا تعرض أي تفاصيل للطالب المحجوب.
+  const blocked =
+    r.blocked === true ||
+    String(r.decision || "").trim() === "محجوب" ||
+    String(r.status || "").trim() === "محجوب";
+
+  if (blocked) {
     host.innerHTML = `
       <div class="blocked-box">
         <div class="blocked-icon">🔒</div>
-        <h2>قم بمراجعة الإدارة</h2>
+        <h2>يرجى مراجعة الإدارة</h2>
         <p class="muted">
-          نتيجتك محجوبة حالياً. يرجى مراجعة إدارة الكلية.
+          لا يمكن عرض النتيجة حالياً.
+          يرجى مراجعة إدارة الكلية.
         </p>
       </div>
     `;
     return;
   }
 
-  const courses = Array.isArray(r.courses) ? r.courses : [];
+  const courses = Array.isArray(r.courses)
+    ? r.courses
+    : [];
+
   const failed = courses.filter(isCourseFailed);
 
-  const decision = failed.length
-    ? "ملحق"
-    : (r.decision || "ناجح");
+  const decision = String(r.decision || "").trim() ||
+    (failed.length ? "ملحق" : "ناجح");
 
   const failedNames = failed
     .map(c => c.name)
@@ -407,12 +449,15 @@ async function loadOwnResult(student) {
         </tbody>
       </table>
     </div>
-  ` : `<p class="muted">لا توجد تفاصيل مقررات.</p>`;
+  ` : `
+    <p class="muted">لا توجد تفاصيل مقررات.</p>
+  `;
 
   host.innerHTML = `
     <h2>النتيجة الدراسية</h2>
 
     <div class="result-grid">
+
       <div class="metric">
         <small>السنة الدراسية</small>
         <b>${esc(r.academicYear || "—")}</b>
@@ -434,11 +479,12 @@ async function loadOwnResult(student) {
       </div>
 
       <div class="metric">
-        <small>النتيجة</small>
-        <b class="${failed.length ? "danger" : "success"}">
-          ${esc(decision)}${failedText}
+        <small>القرار</small>
+        <b class="${decision === "ملحق" ? "danger" : "success"}">
+          ${esc(decision)}${decision === "ملحق" ? failedText : ""}
         </b>
       </div>
+
     </div>
 
     ${courseRows}
@@ -454,12 +500,16 @@ async function loadOwnResult(student) {
   `;
 }
 
-/* Logout */
+/* =========================================================
+   Logout
+========================================================= */
 
 $("logoutStudent").onclick = () => auth.signOut();
 $("logoutAdmin").onclick = () => auth.signOut();
 
-/* Auth state */
+/* =========================================================
+   Auth State
+========================================================= */
 
 auth.onAuthStateChanged(async user => {
   if (!user) {
@@ -480,7 +530,10 @@ auth.onAuthStateChanged(async user => {
     );
   }
 });
-/* Excel headers */
+
+/* =========================================================
+   Excel Headers
+========================================================= */
 
 function normalizeHeader(value) {
   return String(value ?? "")
@@ -537,7 +590,26 @@ function cellValue(row, index) {
     : "";
 }
 
-/* Parse course grades */
+/* =========================================================
+   Normalize Excel Decision
+========================================================= */
+
+function normalizeDecision(value, failedCourses) {
+  const decision = String(value ?? "")
+    .trim()
+    .replace(/\s+/g, "");
+
+  if (decision === "محجوب") return "محجوب";
+  if (decision === "ناجح") return "ناجح";
+  if (decision === "ملحق") return "ملحق";
+
+  // إذا لم يوجد قرار معروف، يتم تحديده من درجات المواد.
+  return failedCourses.length ? "ملحق" : "ناجح";
+}
+
+/* =========================================================
+   Parse Course Grades
+========================================================= */
 
 function parseCourseGrade(value) {
   const raw = String(value ?? "").trim();
@@ -567,7 +639,9 @@ function parseCourseGrade(value) {
   };
 }
 
-/* Read Excel file */
+/* =========================================================
+   Read Excel File
+========================================================= */
 
 $("excelFile").addEventListener("change", async e => {
   parsedRows = [];
@@ -578,7 +652,11 @@ $("excelFile").addEventListener("change", async e => {
 
   try {
     const data = await file.arrayBuffer();
-    const wb = XLSX.read(data, { type: "array" });
+
+    const wb = XLSX.read(data, {
+      type: "array"
+    });
+
     const sheet = wb.Sheets[wb.SheetNames[0]];
 
     const matrix = XLSX.utils.sheet_to_json(sheet, {
@@ -601,7 +679,11 @@ $("excelFile").addEventListener("change", async e => {
       indexes[field] = findColumn(headers, field);
     });
 
-    const required = ["studentId", "name", "department"];
+    const required = [
+      "studentId",
+      "name",
+      "department"
+    ];
 
     const missing = required.filter(f => indexes[f] < 0);
 
@@ -635,9 +717,11 @@ $("excelFile").addEventListener("change", async e => {
         row.some(cell => String(cell ?? "").trim() !== "")
       )
       .map(row => {
+
         const courses = courseColumns
           .map(col => {
             const raw = String(row[col.index] ?? "").trim();
+
             if (!raw) return null;
 
             const parsed = parseCourseGrade(raw);
@@ -652,23 +736,41 @@ $("excelFile").addEventListener("change", async e => {
           .filter(Boolean);
 
         const totalText = cellValue(row, indexes.total);
-        const total = totalText === "" ? null : Number(totalText);
+
+        const total = totalText === ""
+          ? null
+          : Number(totalText);
 
         const failedCourses = courses.filter(c => c.failed);
-        const originalDecision = cellValue(row, indexes.decision);
+
+        const decision = normalizeDecision(
+          cellValue(row, indexes.decision),
+          failedCourses
+        );
 
         return {
-          studentId: cleanId(cellValue(row, indexes.studentId)),
+          studentId: cleanId(
+            cellValue(row, indexes.studentId)
+          ),
+
           name: cellValue(row, indexes.name),
+
           department: cellValue(row, indexes.department),
+
           academicYear: cellValue(row, indexes.academicYear),
+
           semester: cellValue(row, indexes.semester),
+
           total,
+
           gpa: cellValue(row, indexes.gpa),
-          status: cellValue(row, indexes.status) || "نشط",
-          decision: failedCourses.length
-            ? "ملحق"
-            : (originalDecision || "ناجح"),
+
+          status: decision,
+
+          decision: decision,
+
+          blocked: decision === "محجوب",
+
           courses
         };
       });
@@ -678,6 +780,7 @@ $("excelFile").addEventListener("change", async e => {
     }
 
     for (const r of parsedRows) {
+
       if (!r.studentId || !r.name || !r.department) {
         throw new Error(
           "تأكد من وجود رقم الطالب والاسم والتخصص لكل طالب."
@@ -685,11 +788,15 @@ $("excelFile").addEventListener("change", async e => {
       }
 
       if (!/^[0-9A-Za-z_-]{3,30}$/.test(r.studentId)) {
-        throw new Error(`الرقم الجامعي غير صالح: ${r.studentId}`);
+        throw new Error(
+          `الرقم الجامعي غير صالح: ${r.studentId}`
+        );
       }
 
       if (r.total !== null && !Number.isFinite(r.total)) {
-        throw new Error(`المجموع غير صحيح للطالب ${r.studentId}.`);
+        throw new Error(
+          `المجموع غير صحيح للطالب ${r.studentId}.`
+        );
       }
 
       if (!r.courses.length) {
@@ -715,6 +822,7 @@ $("excelFile").addEventListener("change", async e => {
 
   } catch (err) {
     console.error(err);
+
     parsedRows = [];
 
     message(
@@ -724,7 +832,9 @@ $("excelFile").addEventListener("change", async e => {
   }
 });
 
-/* Excel preview */
+/* =========================================================
+   Excel Preview
+========================================================= */
 
 function renderPreview(rows) {
   $("previewWrap").classList.remove("hidden");
@@ -752,6 +862,7 @@ function renderPreview(rows) {
         ${cols.map(c => `<th>${esc(c.label)}</th>`).join("")}
       </tr>
     </thead>
+
     <tbody>
       ${rows.slice(0, 10).map(r => `
         <tr>
@@ -774,22 +885,32 @@ function renderPreview(rows) {
   `;
 }
 
-/* Import Excel directly to Firestore
-   No serverTimestamp() in batch writes.
-*/
+/* =========================================================
+   Import Excel to Firestore
+   200 students = 400 writes per batch.
+   Decision controls result visibility.
+========================================================= */
 
 $("importButton").onclick = async () => {
+
   if (!parsedRows.length) {
-    return message("importMessage", "اختر ملف Excel صالحاً أولاً.");
+    return message(
+      "importMessage",
+      "اختر ملف Excel صالحاً أولاً."
+    );
   }
 
   if (!auth.currentUser) {
-    return message("importMessage", "يجب تسجيل دخول المدير أولاً.");
+    return message(
+      "importMessage",
+      "يجب تسجيل دخول المدير أولاً."
+    );
   }
 
   $("importButton").disabled = true;
 
   try {
+
     const role = await getUserRole(auth.currentUser.uid);
 
     if (role !== "admin") {
@@ -804,12 +925,17 @@ $("importButton").onclick = async () => {
 
     let processed = 0;
 
-    // 200 طالباً = 400 عملية كتابة، ضمن حد Firestore للدفعة.
-    for (let start = 0; start < parsedRows.length; start += 200) {
+    for (
+      let start = 0;
+      start < parsedRows.length;
+      start += 200
+    ) {
+
       const part = parsedRows.slice(start, start + 200);
       const batch = db.batch();
 
       for (const r of part) {
+
         const enrollmentRef = db
           .collection("enrollments")
           .doc(r.studentId);
@@ -818,8 +944,10 @@ $("importButton").onclick = async () => {
           .collection("results")
           .doc(r.studentId);
 
+        // القرار من Excel هو المرجع الأساسي للحجب.
+        const blocked = r.decision === "محجوب";
+
         const failedCourses = r.courses.filter(c => c.failed);
-        const blocked = String(r.status || "").trim() === "محجوب";
 
         batch.set(enrollmentRef, {
           studentNumber: r.studentId,
@@ -827,24 +955,32 @@ $("importButton").onclick = async () => {
           department: r.department,
           academicYear: r.academicYear,
           semester: r.semester,
-          active: !blocked
+
+          // لا نعطل حساب الطالب بسبب حجب النتيجة.
+          active: true
+
         }, { merge: true });
 
         batch.set(resultRef, {
           studentNumber: r.studentId,
           name: r.name,
           department: r.department,
+
           academicYear: r.academicYear,
           semester: r.semester,
+
           total: r.total,
           gpa: r.gpa,
-          status: r.status,
-          blocked,
+
+          status: r.decision,
+          decision: r.decision,
+
+          blocked: blocked,
+
           courses: r.courses,
-          decision: failedCourses.length
-            ? "ملحق"
-            : (r.decision || "ناجح"),
+
           published: true
+
         }, { merge: true });
       }
 
@@ -865,28 +1001,38 @@ $("importButton").onclick = async () => {
     );
 
     parsedRows = [];
+
     $("excelFile").value = "";
     $("previewWrap").classList.add("hidden");
 
     await loadStudents();
 
   } catch (err) {
+
     console.error("Import error:", err);
 
     let reason = err.message || String(err);
 
     if (err.code === "permission-denied") {
-      reason = "تم رفض الكتابة. تحقق من صلاحيات المدير وقواعد Firestore.";
+      reason =
+        "تم رفض الكتابة. تحقق من صلاحيات المدير وقواعد Firestore.";
     }
 
-    message("importMessage", "فشل الاستيراد: " + reason);
+    message(
+      "importMessage",
+      "فشل الاستيراد: " + reason
+    );
 
   } finally {
+
     $("importButton").disabled = false;
+
   }
 };
 
-/* Load enrolled students */
+/* =========================================================
+   Load Enrolled Students
+========================================================= */
 
 async function loadStudents() {
   const body = $("studentsTable");
@@ -898,6 +1044,7 @@ async function loadStudents() {
   `;
 
   try {
+
     const snap = await db
       .collection("enrollments")
       .orderBy("studentNumber")
@@ -922,13 +1069,14 @@ async function loadStudents() {
           <td>${esc(s.name)}</td>
           <td>${esc(s.department)}</td>
           <td>${esc(s.semester || "—")}</td>
-          <td>${s.active === false ? "محجوب" : "معتمد"}</td>
+          <td>${s.active === false ? "غير نشط" : "نشط"}</td>
           <td>${s.claimedBy ? "تم إنشاء الحساب" : "لم يسجل بعد"}</td>
         </tr>
       `;
     }).join("");
 
   } catch (e) {
+
     console.error(e);
 
     body.innerHTML = `
@@ -940,12 +1088,3 @@ async function loadStudents() {
     `;
   }
 }
-window.addEventListener("error", function (event) {
-  console.error("JavaScript Error:", event.message);
-  console.error("File:", event.filename);
-  console.error("Line:", event.lineno);
-});
-
-window.addEventListener("unhandledrejection", function (event) {
-  console.error("Promise Error:", event.reason);
-});
