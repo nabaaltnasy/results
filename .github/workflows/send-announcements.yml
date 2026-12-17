@@ -1,28 +1,23 @@
 
-name: Natijati PRO - Send Announcements
+name: Natijati PRO Notifications
 
 on:
   workflow_dispatch:
-
   schedule:
     - cron: "*/5 * * * *"
 
-permissions:
-  contents: read
-
 jobs:
-  send-announcements:
+  notifications:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
-          cache: npm
+          node-version: "20"
 
       - name: Install dependencies
         run: npm install
