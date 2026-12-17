@@ -402,7 +402,7 @@ async function loadOwnResult(student) {
                 <td>${esc(gradeDisplay)}</td>
                 <td>${esc(numeric)}</td>
                 <td class="${failedCourse ? "danger" : "success"}">
-                  ${failedCourse ? "ملحق" : "مجتاز"}
+                  ${failedCourse ? "ملحق" : "ناجح"}
                 </td>
               </tr>
             `;
@@ -950,8 +950,7 @@ $("importButton").onclick = async () => {
           active: !blocked,
 
           // قيمة مستقلة لهذا المستند
-          updatedAt:
-            firebase.firestore.FieldValue.serverTimestamp()
+          updatedAt: new Date(); 
 
         }, { merge: true });
 
@@ -975,8 +974,7 @@ $("importButton").onclick = async () => {
           published: true,
 
           // قيمة مستقلة لهذا المستند أيضاً
-          updatedAt:
-            firebase.firestore.FieldValue.serverTimestamp()
+          updatedAt: new Date(); 
 
         }, { merge: true });
       }
