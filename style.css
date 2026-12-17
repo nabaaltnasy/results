@@ -655,3 +655,128 @@ footer {
     font-size: 11px;
   }
 }
+
+/* =========================================================
+   Public Announcements - Login Page
+========================================================= */
+
+.public-announcements {
+  margin-top: 25px;
+  padding-top: 22px;
+  border-top: 1px solid var(--border);
+}
+
+.public-announcements-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.public-announcements-heading h2 {
+  margin: 0;
+  color: var(--primary-dark);
+  font-size: 19px;
+}
+
+.public-announcements-heading p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.public-announcements-heading > span {
+  background: var(--warning-bg);
+  color: var(--warning);
+  padding: 6px 11px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: bold;
+}
+
+.public-announcement-card {
+  padding: 17px;
+  margin-bottom: 13px;
+  border: 1px solid var(--border);
+  border-right: 4px solid var(--primary);
+  border-radius: 14px;
+  background: linear-gradient(135deg, #fff, #fbf7f2);
+  animation: fadeUp .4s ease both;
+}
+
+.public-announcement-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.announcement-icon {
+  font-size: 20px;
+}
+
+.announcement-label {
+  color: var(--primary-light);
+  font-size: 11px;
+  font-weight: bold;
+}
+
+.public-announcement-card h3 {
+  margin: 5px 0 9px;
+  color: var(--primary-dark);
+  font-size: 17px;
+}
+
+.announcement-body {
+  color: var(--text);
+  font-size: 13px;
+  line-height: 1.9;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.announcement-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  margin-top: 15px;
+}
+
+.announcement-footer small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.announcement-register-button {
+  width: 100%;
+  font-size: 13px;
+}
+
+.no-announcements {
+  text-align: center;
+  padding: 22px 10px;
+  background: var(--surface-soft);
+  border-radius: 12px;
+}
+
+.no-announcements span {
+  font-size: 28px;
+}
+
+.no-announcements p {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+@media (max-width: 480px) {
+  .public-announcements-heading h2 {
+    font-size: 17px;
+  }
+
+  .public-announcement-card {
+    padding: 14px;
+  }
+}
+
