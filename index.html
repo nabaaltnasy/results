@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
@@ -8,6 +7,7 @@
   <title>Student Results PRO | نتائج الطلاب</title>
   <link rel="stylesheet" href="style.css">
 
+  <!-- Firebase compat: load each library once and in this order -->
   <script src="https://www.gstatic.com/firebasejs/12.5.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/12.5.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/12.5.0/firebase-firestore-compat.js"></script>
@@ -137,18 +137,8 @@
 
   <footer>Student Results PRO · نظام إلكتروني لإدارة النتائج</footer>
 
+  <!-- These two project files must be loaded once, after Firebase libraries -->
   <script src="firebase-config.js"></script>
   <script src="app.js"></script>
-
-<script src="https://www.gstatic.com/firebasejs/12.5.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/12.5.0/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/12.5.0/firebase-firestore-compat.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-
-<script src="firebase-config.js"></script>
-<script src="app.js"></script>
-</body>
-</html>
-
 </body>
 </html>
