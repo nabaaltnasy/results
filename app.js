@@ -1,4 +1,3 @@
-
 /* =========================================================
    Student Results PRO
    Firebase Authentication + Firestore
@@ -12,6 +11,41 @@ const $ = id => document.getElementById(id);
 let parsedRows = [];
 let loginMode = "student";
 let currentStudentId = null;
+let studentAnnouncementsUnsubscribe = null;
+let adminAnnouncementsUnsubscribe = null;
+
+/* =========================================================
+   Firebase Cloud Messaging: Admin announcement push
+========================================================= */
+
+const ANNOUNCEMENT_PUSH_ENDPOINT = "https://script.google.com/macros/s/AKfycbxN2Kykq7m_gm3HPbZGjO3A9dDeGqONe8UphmWiFpI_lFWAQGK41FrIBGAsR7lC7JYf/exec";
+
+async function sendAnnouncementPush(announcementId, title, body) {
+  if (!ANNOUNCEMENT_PUSH_ENDPOINT.startsWith("https://script.google.com/macros/s/")) {
+    throw new Error("لم يتم إعداد رابط خدمة الإشعارات في app.js.");
+  }
+
+  if (!auth.currentUser) {
+    throw new Error("يجب تسجيل دخول المشرف لإرسال الإشعار.");
+  }
+
+  const idToken = await auth.currentUser.getIdToken(true);
+  const payload = {
+    action: "sendAnnouncementPush",
+    idToken: idToken,
+    announcementId: String(announcementId),
+    title: String(title).slice(0, 120),
+    body: String(body).slice(0, 1000),
+    type: "announcement"
+  };
+
+  await fetch(ANNOUNCEMENT_PUSH_ENDPOINT, {
+    method: "POST",
+    mode: "no-cors",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(payload)
+  });
+}
 
 /* =========================================================
    General Helpers
@@ -279,6 +313,193 @@ $("registerForm").addEventListener("submit", async e => {
 });
 
 /* =========================================================
+   Announcements: Admin publishing + live student display
+   Collection: announcements
+========================================================= */
+
+function formatAnnouncementDate(value) {
+  if (!value) return "تاريخ النشر غير متاح";
+  const date = typeof value.toDate === "function" ? value.toDate() : new Date(value);
+  return Number.isNaN(date.getTime())
+    ? "تاريخ النشر غير متاح"
+    : date.toLocaleString("ar", { dateStyle: "medium", timeStyle: "short" });
+}
+
+function stopAnnouncementListeners() {
+  if (studentAnnouncementsUnsubscribe) {
+    studentAnnouncementsUnsubscribe();
+    studentAnnouncementsUnsubscribe = null;
+  }
+  if (adminAnnouncementsUnsubscribe) {
+    adminAnnouncementsUnsubscribe();
+    adminAnnouncementsUnsubscribe = null;
+  }
+}
+function renderStudentAnnouncements(docs) {
+  const host = $("studentAnnouncements");
+  if (!host) return;
+
+  if (!docs.length) {
+    host.innerHTML = '<p class="muted">لا توجد إعلانات جديدة حالياً.</p>';
+    return;
+  }
+
+  host.innerHTML = docs.map(doc => {
+    const a = doc.data();
+    return `
+      <article class="announcement-item" style="padding:14px 0;border-bottom:1px solid #e8e0d8">
+        <h3>${esc(a.title || "إعلان")}</h3>
+        <p style="white-space:pre-wrap">${esc(a.body || "")}</p>
+        <small class="muted">${esc(formatAnnouncementDate(a.createdAt))}</small>
+      </article>
+    `;
+  }).join("");
+}
+
+function watchStudentAnnouncements() {
+  const host = $("studentAnnouncements");
+  if (!host) return;
+  if (studentAnnouncementsUnsubscribe) studentAnnouncementsUnsubscribe();
+
+  studentAnnouncementsUnsubscribe = db.collection("announcements")
+    .where("active", "==", true)
+    .onSnapshot(snapshot => {
+      const docs = snapshot.docs.slice().sort((a, b) => {
+        const av = a.data().createdAt;
+        const bv = b.data().createdAt;
+        const at = av && typeof av.toMillis === "function" ? av.toMillis() : 0;
+        const bt = bv && typeof bv.toMillis === "function" ? bv.toMillis() : 0;
+        return bt - at;
+      });
+      renderStudentAnnouncements(docs);
+    }, error => {
+      console.error("Student announcements error:", error);
+      host.innerHTML = '<p class="message">تعذر تحميل الإعلانات. تحقق من قواعد Firestore.</p>';
+    });
+}
+
+function renderAdminAnnouncements(docs) {
+  const host = $("adminAnnouncements");
+  if (!host) return;
+
+  if (!docs.length) {
+    host.innerHTML = '<p class="muted">لم يتم نشر أي إعلانات بعد.</p>';
+    return;
+  }
+
+  host.innerHTML = docs.map(doc => {
+    const a = doc.data();
+    return `
+      <article class="announcement-item" style="padding:14px 0;border-bottom:1px solid #e8e0d8">
+        <div style="display:flex;gap:12px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap">
+          <div style="flex:1;min-width:180px">
+            <h3>${esc(a.title || "إعلان")}</h3>
+            <p style="white-space:pre-wrap">${esc(a.body || "")}</p>
+            <small class="muted">${esc(formatAnnouncementDate(a.createdAt))}</small>
+          </div>
+          <button type="button" class="outline delete-announcement" data-id="${esc(doc.id)}">حذف</button>
+        </div>
+      </article>
+    `;
+  }).join("");
+}
+
+function watchAdminAnnouncements() {
+  const host = $("adminAnnouncements");
+  if (!host) return;
+  if (adminAnnouncementsUnsubscribe) adminAnnouncementsUnsubscribe();
+
+  adminAnnouncementsUnsubscribe = db.collection("announcements")
+    .onSnapshot(snapshot => {
+      const docs = snapshot.docs.slice().sort((a, b) => {
+        const av = a.data().createdAt;
+        const bv = b.data().createdAt;
+        const at = av && typeof av.toMillis === "function" ? av.toMillis() : 0;
+        const bt = bv && typeof bv.toMillis === "function" ? bv.toMillis() : 0;
+        return bt - at;
+      });
+      renderAdminAnnouncements(docs);
+    }, error => {
+      console.error("Admin announcements error:", error);
+      host.innerHTML = '<p class="message">تعذر تحميل قائمة الإعلانات.</p>';
+    });
+}
+
+if ($("announcementForm")) {
+  $("announcementForm").addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const title = $("announcementTitle").value.trim();
+    const body = $("announcementBody").value.trim();
+    const button = $("publishAnnouncementButton");
+
+    if (!title || !body) {
+      return message("announcementAdminMessage", "أدخل عنوان الإعلان ونصه.");
+    }
+    if (!auth.currentUser) {
+      return message("announcementAdminMessage", "سجّل دخول المشرف أولاً.");
+    }
+
+    button.disabled = true;
+    message("announcementAdminMessage", "جارٍ نشر الإعلان...");
+
+    try {
+      const role = await getUserRole(auth.currentUser.uid);
+      if (role !== "admin") throw new Error("نشر الإعلانات متاح للمشرف فقط.");
+
+      const announcementRef = await db.collection("announcements").add({
+        title,
+        body,
+        active: true,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+        createdBy: auth.currentUser.uid
+      });
+
+      let pushMessage = "";
+      try {
+        await sendAnnouncementPush(announcementRef.id, title, body);
+        pushMessage = " وتم إرسال طلب إشعار الهاتف.";
+      } catch (pushError) {
+        console.error("FCM announcement error:", pushError);
+        pushMessage = " لكن تعذر إرسال طلب إشعار الهاتف: " + (pushError.message || pushError);
+      }
+
+      $("announcementForm").reset();
+      message(
+        "announcementAdminMessage",
+        "تم حفظ الإعلان وظهر داخل بوابة الطلاب." + pushMessage +
+          " تحقق من سجل Executions في Apps Script لتأكيد وصول FCM.",
+        true
+      );
+    } catch (error) {
+      console.error("Publish announcement error:", error);
+      message("announcementAdminMessage", "تعذر نشر الإعلان: " + (error.message || error));
+    } finally {
+      button.disabled = false;
+    }
+  });
+}
+
+if ($("adminAnnouncements")) {
+  $("adminAnnouncements").addEventListener("click", async event => {
+    const button = event.target.closest(".delete-announcement");
+    if (!button) return;
+    const id = button.dataset.id;
+    if (!id || !confirm("هل تريد حذف هذا الإعلان؟")) return;
+
+    try {
+      const role = await getUserRole(auth.currentUser.uid);
+      if (role !== "admin") throw new Error("هذه العملية متاحة للمشرف فقط.");
+      await db.collection("announcements").doc(id).delete();
+      message("announcementAdminMessage", "تم حذف الإعلان.", true);
+    } catch (error) {
+      console.error("Delete announcement error:", error);
+      message("announcementAdminMessage", "تعذر حذف الإعلان: " + (error.message || error));
+    }
+  });
+}
+
+/* =========================================================
    Route User
 ========================================================= */
 
@@ -286,7 +507,12 @@ async function routeUser(user) {
   const role = await getUserRole(user.uid);
 
   if (role === "admin") {
+    if (studentAnnouncementsUnsubscribe) {
+      studentAnnouncementsUnsubscribe();
+      studentAnnouncementsUnsubscribe = null;
+    }
     show("adminView");
+    watchAdminAnnouncements();
     await loadStudents();
     return;
   }
@@ -315,6 +541,11 @@ async function routeUser(user) {
     `الرقم الجامعي: ${student.studentNumber} · ${student.department || ""}`;
 
   show("studentView");
+  if (adminAnnouncementsUnsubscribe) {
+    adminAnnouncementsUnsubscribe();
+    adminAnnouncementsUnsubscribe = null;
+  }
+  watchStudentAnnouncements();
 
   await loadOwnResult(student);
 }
@@ -373,7 +604,6 @@ async function loadOwnResult(student) {
 
   const r = snap.data();
 
-  // قرار الحجب: لا تعرض أي تفاصيل للطالب المحجوب.
   const blocked =
     r.blocked === true ||
     String(r.decision || "").trim() === "محجوب" ||
@@ -499,7 +729,6 @@ async function loadOwnResult(student) {
     </p>
   `;
 }
-
 /* =========================================================
    Logout
 ========================================================= */
@@ -513,6 +742,7 @@ $("logoutAdmin").onclick = () => auth.signOut();
 
 auth.onAuthStateChanged(async user => {
   if (!user) {
+    stopAnnouncementListeners();
     show("authView");
     return;
   }
@@ -603,7 +833,6 @@ function normalizeDecision(value, failedCourses) {
   if (decision === "ناجح") return "ناجح";
   if (decision === "ملحق") return "ملحق";
 
-  // إذا لم يوجد قرار معروف، يتم تحديده من درجات المواد.
   return failedCourses.length ? "ملحق" : "ناجح";
 }
 
@@ -778,7 +1007,6 @@ $("excelFile").addEventListener("change", async e => {
     if (!parsedRows.length) {
       throw new Error("لا توجد سجلات طلاب.");
     }
-
     for (const r of parsedRows) {
 
       if (!r.studentId || !r.name || !r.department) {
@@ -944,10 +1172,7 @@ $("importButton").onclick = async () => {
           .collection("results")
           .doc(r.studentId);
 
-        // القرار من Excel هو المرجع الأساسي للحجب.
         const blocked = r.decision === "محجوب";
-
-        const failedCourses = r.courses.filter(c => c.failed);
 
         batch.set(enrollmentRef, {
           studentNumber: r.studentId,
@@ -955,32 +1180,22 @@ $("importButton").onclick = async () => {
           department: r.department,
           academicYear: r.academicYear,
           semester: r.semester,
-
-          // لا نعطل حساب الطالب بسبب حجب النتيجة.
           active: true
-
         }, { merge: true });
 
         batch.set(resultRef, {
           studentNumber: r.studentId,
           name: r.name,
           department: r.department,
-
           academicYear: r.academicYear,
           semester: r.semester,
-
           total: r.total,
           gpa: r.gpa,
-
           status: r.decision,
           decision: r.decision,
-
           blocked: blocked,
-
           courses: r.courses,
-
           published: true
-
         }, { merge: true });
       }
 
