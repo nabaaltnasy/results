@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
@@ -5,9 +6,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#79502f">
   <title>Student Results PRO | نتائج الطلاب</title>
-  <link rel="stylesheet" href="style.css?v=3.0.1">
+  <link rel="stylesheet" href="style.css?v=3.0.2">
 
-  <!-- Firebase compat: load each library once and in this order -->
   <script src="https://www.gstatic.com/firebasejs/12.5.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/12.5.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/12.5.0/firebase-firestore-compat.js"></script>
@@ -46,6 +46,21 @@
         <button class="primary full" type="submit">تسجيل الدخول</button>
       </form>
 
+      <!-- الإعلانات العامة أسفل نموذج الدخول -->
+      <section id="publicAnnouncements" class="public-announcements">
+        <div class="public-announcements-heading">
+          <div>
+            <h2>آخر الإعلانات</h2>
+            <p>تابع إعلانات الإدارة والنتائج الجديدة</p>
+          </div>
+          <span>الإعلانات</span>
+        </div>
+
+        <div id="publicAnnouncementsList" aria-live="polite">
+          <p class="muted">جارٍ تحميل الإعلانات...</p>
+        </div>
+      </section>
+
       <div id="registerArea">
         <div class="divider"></div>
         <h3>طالب جديد؟</h3>
@@ -77,13 +92,7 @@
         </div>
         <button id="logoutStudent" class="outline">تسجيل الخروج</button>
       </div>
-      <section class="panel" aria-labelledby="studentAnnouncementsTitle">
-        <h2 id="studentAnnouncementsTitle">إعلانات الإدارة</h2>
-        <p class="muted">الإعلانات والتنبيهات المنشورة للطلاب</p>
-        <div id="studentAnnouncements" aria-live="polite">
-          <p class="muted">جارٍ تحميل الإعلانات...</p>
-        </div>
-      </section>
+
       <div id="studentResult" class="panel"></div>
     </section>
 
@@ -99,16 +108,21 @@
 
       <section class="panel" aria-labelledby="announcementAdminTitle">
         <h2 id="announcementAdminTitle">إدارة الإعلانات</h2>
-        <p class="muted">اكتب إعلاناً وسيظهر تلقائياً للطلاب المسجلين.</p>
+        <p class="muted">اكتب إعلاناً وسيظهر في صفحة تسجيل الدخول لجميع الزوار.</p>
+
         <form id="announcementForm">
           <label for="announcementTitle">عنوان الإعلان</label>
           <input id="announcementTitle" maxlength="120" required placeholder="مثال: إعلان مهم بشأن النتائج">
+
           <label for="announcementBody">نص الإعلان</label>
           <textarea id="announcementBody" rows="4" maxlength="5000" required placeholder="اكتب تفاصيل الإعلان هنا..."></textarea>
+
           <button id="publishAnnouncementButton" class="primary" type="submit">نشر الإعلان</button>
         </form>
+
         <p id="announcementAdminMessage" class="message" role="status"></p>
         <div class="divider"></div>
+
         <h3>الإعلانات المنشورة</h3>
         <div id="adminAnnouncements" aria-live="polite">
           <p class="muted">جارٍ تحميل الإعلانات...</p>
@@ -121,11 +135,14 @@
           الأعمدة الأساسية: رقم الطالب، اسم الطالب، التخصص.
           وبقية البيانات والمقررات اختيارية.
         </p>
+
         <div class="upload-row">
           <input id="excelFile" type="file" accept=".xlsx,.xls">
           <button id="importButton" class="primary">استيراد النتائج</button>
         </div>
+
         <p id="importMessage" class="message" role="status"></p>
+
         <div id="previewWrap" class="table-wrap hidden">
           <h3>معاينة أول 10 سجلات</h3>
           <table id="previewTable"></table>
@@ -139,6 +156,7 @@
             <p class="muted">الطلاب المعتمدون في النظام</p>
           </div>
         </div>
+
         <div class="table-wrap">
           <table>
             <thead>
@@ -162,8 +180,7 @@
 
   <footer>Student Results PRO · نظام إلكتروني لإدارة النتائج</footer>
 
-  <!-- These two project files must be loaded once, after Firebase libraries -->
-  <script src="firebase-config.js?v=3.0.1"></script>
-  <script src="app.js?v=3.0.1"></script>
+  <script src="firebase-config.js?v=3.0.2"></script>
+  <script src="app.js?v=3.0.2"></script>
 </body>
 </html>
