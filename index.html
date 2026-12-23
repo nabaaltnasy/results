@@ -1,186 +1,1291 @@
-
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+  <base target="_top">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#79502f">
-  <title>Student Results PRO | نتائج الطلاب</title>
-  <link rel="stylesheet" href="style.css?v=3.0.2">
+  <meta name="theme-color" content="#147a48">
+  <title>Interactive Classroom PRO</title>
+  <style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap');
+:root{--green:#147a48;--green2:#0d6037;--pale:#eaf6ef;--bg:#f4f8f5;--ink:#1b3025;--muted:#718078;--line:#e2ebe5;--white:#fff;--red:#c34444;--shadow:0 14px 40px rgba(24,70,43,.08)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:'Cairo',sans-serif}button,input,select{font:inherit}.app{min-height:100vh;display:flex;flex-direction:column}.topbar{height:76px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:13px;padding:0 max(22px,calc((100% - 1280px)/2));position:sticky;top:0;z-index:5}.brand-mark{width:42px;height:42px;border-radius:14px;background:var(--green);color:#fff;display:grid;place-items:center;font-size:25px}.topbar strong{display:block;font-size:15px}.topbar small{display:block;color:var(--muted);font-size:11px}.badge{margin-right:auto;border-radius:30px;padding:6px 12px;background:#f0f2f1;color:var(--muted);font-size:11px}main{width:min(1280px,100%);margin:0 auto;padding:30px 22px;flex:1}footer{text-align:center;color:var(--muted);font-size:11px;padding:18px}.auth-layout{min-height:calc(100vh - 160px);display:grid;grid-template-columns:1.1fr .8fr;align-items:center;gap:7%}.hero{padding:30px 0}.eyebrow{font-size:12px;font-weight:800;color:var(--green)}h1{font-size:clamp(30px,4vw,52px);line-height:1.45;margin:12px 0}h1 em{font-style:normal;color:var(--green)}.hero p{color:var(--muted);max-width:510px;line-height:2}.hero-points{display:flex;flex-wrap:wrap;gap:17px;margin-top:28px;color:var(--green);font-size:12px;font-weight:700}.panel{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:var(--shadow);margin-bottom:18px}.auth-panel{max-width:440px;width:100%;justify-self:center;padding:30px}h2{font-size:21px;margin:0 0 6px}h3{font-size:15px;margin:0 0 14px}.muted{color:var(--muted)}.tiny{font-size:11px;line-height:1.8}label{display:flex;flex-direction:column;gap:7px;font-size:12px;font-weight:700;margin-bottom:14px}input,select{border:1px solid var(--line);border-radius:10px;padding:12px;background:#fbfdfb;color:var(--ink);outline:none;min-width:0}input:focus,select:focus{border-color:var(--green);box-shadow:0 0 0 3px #147a4815}.btn{border:0;border-radius:10px;padding:11px 18px;cursor:pointer;font-weight:700;font-size:12px;transition:.2s}.btn:disabled{opacity:.5;cursor:not-allowed}.primary{background:var(--green);color:#fff}.primary:hover{background:var(--green2)}.outline{background:#fff;border:1px solid var(--line);color:var(--ink)}.full{width:100%;margin-top:4px}.message{font-size:12px;margin-top:12px;color:var(--red);min-height:18px}.hidden{display:none!important}.welcome-row,.section-head,.class-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px}.welcome-row h1{font-size:30px;margin:2px 0}.form-grid{display:grid;grid-template-columns:1.2fr 1.2fr .8fr auto;align-items:end;gap:12px}.form-grid label{margin:0}.form-grid .btn{height:44px;margin-bottom:14px}.invite-result{margin-top:16px;padding:14px;border:1px dashed #9cc9ad;background:var(--pale);border-radius:12px;font-size:12px;line-height:2}.join-form{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:end;max-width:600px}.join-form label{margin:0}.join-form button{height:45px;margin-bottom:14px}.room-list{display:flex;gap:10px;flex-wrap:wrap;margin-top:15px}.room-chip{background:var(--pale);border-radius:10px;padding:10px 14px;font-size:12px}.class-head h2{font-size:25px}.class-head p{margin:3px 0}.class-actions{display:flex;align-items:center;gap:12px}.live-dot{color:#16834a;font-size:12px;font-weight:800}.live-dot:before{content:'';display:inline-block;width:8px;height:8px;background:#22a35e;border-radius:50%;margin-left:7px;box-shadow:0 0 0 4px #22a35e20}.class-layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px}.board-panel{padding:12px;min-height:560px;display:flex;flex-direction:column}.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 4px 12px}.tool{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 11px;cursor:pointer;font-size:12px}.tool.active{background:var(--pale);border-color:#9cc9ad;color:var(--green)}#penColor{width:34px;height:32px;padding:2px;border:0}#penSize{width:85px;padding:0}.canvas-wrap{position:relative;flex:1;min-height:460px;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}canvas{display:block;width:100%;height:100%;touch-action:none}.board-footer{display:flex;justify-content:space-between;color:var(--muted);font-size:10px;padding:10px 4px 2px}.side-column .panel{margin-bottom:13px}.audio-state{background:var(--pale);color:var(--green);padding:11px;border-radius:10px;font-size:12px;margin-bottom:10px}.audio-panel .btn{margin-bottom:8px}.count{font-size:30px;font-weight:800;color:var(--green)}.participant-list,.request-list{display:grid;gap:8px}.person{display:flex;align-items:center;justify-content:space-between;font-size:11px;padding:8px 0;border-bottom:1px solid var(--line)}.person button{font-size:10px;padding:5px 8px}.participant-avatar{width:27px;height:27px;border-radius:50%;background:var(--pale);color:var(--green);display:inline-grid;place-items:center;margin-left:7px}.request-item{padding:9px 0;border-bottom:1px solid var(--line);font-size:11px}.request-item button{margin:7px 4px 0 0}.side-column .tiny{margin-bottom:0}.audio-panel .outline{margin-top:0}
+@media(max-width:850px){.auth-layout{grid-template-columns:1fr;gap:10px;padding:20px 0}.hero{padding:5px 0}.hero h1{font-size:34px}.auth-panel{max-width:none}.class-layout{grid-template-columns:1fr}.side-column{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.side-column .panel{margin:0}.board-panel{min-height:500px}.form-grid{grid-template-columns:1fr 1fr}.form-grid .btn{margin-bottom:14px}.topbar{padding:0 16px}}
+@media(max-width:520px){main{padding:20px 13px}.topbar{height:66px}.topbar strong{font-size:12px}.side-column{grid-template-columns:1fr}.form-grid,.join-form{grid-template-columns:1fr}.form-grid .btn,.join-form button{margin:0}.welcome-row,.class-head{align-items:flex-start}.welcome-row h1{font-size:25px}.auth-panel{padding:22px}.board-panel{min-height:450px}.canvas-wrap{min-height:360px}}
+</style>
 
-  <script src="https://www.gstatic.com/firebasejs/12.5.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/12.5.0/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/12.5.0/firebase-firestore-compat.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+.auth-switch{margin-top:14px;text-align:center}.text-btn{border:0;background:transparent;color:#147a48;font:inherit;font-weight:700;cursor:pointer;padding:8px}.auth-panel hr{border:0;border-top:1px solid #e5eee8;margin:18px 0}.auth-panel h3{margin:0 0 12px}.auth-panel form label{display:block;margin:10px 0}.auth-panel input{width:100%;box-sizing:border-box}
+</style>
+
+<style>.btn.danger{background:#b83c3c;color:#fff}.btn.danger:hover{background:#962f2f}</style>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.5.8/dist/livekit-client.umd.min.js"></script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <span class="brand-mark">SR</span>
-      <div>
-        <b>Student Results PRO</b>
-        <small>نظام إدارة نتائج الطلاب</small>
-      </div>
-    </div>
-    <span id="connectionState" class="status">جاهز</span>
-  </header>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand-mark">✦</div>
+      <div><strong>كلية الأبيض للعلوم والتقانة</strong><small>Interactive Classroom PRO</small></div>
+      <span id="connectionBadge" class="badge">غير متصل</span>
+    </header>
 
-  <main class="container">
-    <section id="authView" class="auth-card">
-      <div class="hero-icon">🎓</div>
-      <h1>بوابة نتائج الطلاب</h1>
-      <p class="muted" id="loginHint">سجّل الدخول باستخدام الرقم الجامعي وكلمة المرور</p>
-
-      <div class="login-tabs" role="group">
-        <button type="button" id="studentMode" class="mode-btn active">دخول الطالب</button>
-        <button type="button" id="adminMode" class="mode-btn">دخول الإدارة</button>
-      </div>
-
-      <form id="loginForm">
-        <label id="identityLabel" for="studentNumber">الرقم الجامعي</label>
-        <input id="studentNumber" autocomplete="username" required placeholder="أدخل الرقم الجامعي">
-
-        <label for="password">كلمة المرور</label>
-        <input id="password" type="password" autocomplete="current-password" required placeholder="أدخل كلمة المرور">
-
-        <button class="primary full" type="submit">تسجيل الدخول</button>
-      </form>
-
-      <!-- الإعلانات العامة أسفل نموذج الدخول -->
-      <section id="publicAnnouncements" class="public-announcements">
-        <div class="public-announcements-heading">
-          <div>
-            <h2>آخر الإعلانات</h2>
-            <p>تابع إعلانات الإدارة والنتائج الجديدة</p>
-          </div>
-          <span>الإعلانات</span>
+    <main>
+      <section id="loginView" class="auth-layout">
+        <div class="hero">
+          <span class="eyebrow">منصة التعليم التفاعلي</span>
+          <h1>تعليم مباشر،<br><em>وتفاعل بلا حدود.</em></h1>
+          <p>سبورة تفاعلية ومحاضرات صوتية مباشرة لطلاب وأساتذة الكلية.</p>
+          <div class="hero-points"><span>✓ سبورة مباشرة</span><span>✓ صوت تفاعلي</span><span>✓ دخول آمن برمز المحاضرة</span></div>
         </div>
-
-        <div id="publicAnnouncementsList" aria-live="polite">
-          <p class="muted">جارٍ تحميل الإعلانات...</p>
+        <div class="panel auth-panel">
+          <h2>تسجيل الدخول</h2>
+          <p class="muted">استخدم البريد الإلكتروني وكلمة المرور.</p>
+          <form id="loginForm">
+            <label>البريد الإلكتروني<input id="email" type="email" required autocomplete="username" placeholder="name@example.com"></label>
+            <label>كلمة المرور<input id="password" type="password" required autocomplete="current-password" placeholder="••••••••"></label>
+            <button class="btn primary full" type="submit">دخول إلى النظام</button>
+          </form>
+          <div id="loginMessage" class="message"></div>
+          <div class="auth-switch"><button type="button" id="showActivateBtn" class="text-btn">لديك دعوة؟ إنشاء الحساب وتفعيله</button></div>
+          <form id="activateForm" class="hidden">
+            <hr>
+            <h3>تفعيل حساب جديد</h3>
+            <label>البريد الإلكتروني<input id="activateEmail" type="email" required autocomplete="email"></label>
+            <label>كلمة المرور<input id="activatePassword" type="password" required minlength="6" autocomplete="new-password"></label>
+            <label>رمز الدعوة<input id="invitationCode" required maxlength="8" autocomplete="off" placeholder="رمز الدعوة من الإدارة"></label>
+            <button class="btn primary full" type="submit">إنشاء الحساب وتفعيله</button>
+            <button class="btn outline full" type="button" id="signOutActivation">تسجيل الخروج من الحساب الحالي</button>
+            <div id="activateMessage" class="message"></div>
+          </form>
+          <p class="tiny muted">الحسابات تحتاج دعوة صادرة من مدير النظام.</p>
         </div>
       </section>
 
-      <div id="registerArea">
-        <div class="divider"></div>
-        <h3>طالب جديد؟</h3>
-        <p class="muted">إذا كان رقمك الجامعي معتمداً، يمكنك إنشاء حسابك.</p>
-
-        <form id="registerForm">
-          <label for="registerNumber">الرقم الجامعي</label>
-          <input id="registerNumber" required placeholder="أدخل الرقم الجامعي">
-
-          <label for="registerPassword">كلمة المرور الجديدة</label>
-          <input id="registerPassword" type="password" minlength="6" required placeholder="6 أحرف على الأقل">
-
-          <label for="registerPassword2">تأكيد كلمة المرور</label>
-          <input id="registerPassword2" type="password" minlength="6" required placeholder="أعد كتابة كلمة المرور">
-
-          <button class="primary full" type="submit">إنشاء حساب الطالب</button>
-        </form>
-      </div>
-
-      <p id="authMessage" class="message" role="status"></p>
-    </section>
-
-    <section id="studentView" class="hidden">
-      <div class="welcome panel">
-        <div>
-          <span class="eyebrow">بوابة الطالب</span>
-          <h1 id="studentName">مرحباً</h1>
-          <p id="studentMeta" class="muted"></p>
+      <section id="dashboardView" class="hidden">
+        <div class="welcome-row">
+          <div><span class="eyebrow">مساحة العمل</span><h1 id="welcomeTitle">مرحباً</h1><p id="roleLabel" class="muted"></p></div>
+          <button id="logoutBtn" class="btn outline">تسجيل الخروج</button>
         </div>
-        <button id="logoutStudent" class="outline">تسجيل الخروج</button>
-      </div>
-
-      <div id="studentResult" class="panel"></div>
-    </section>
-
-    <section id="adminView" class="hidden">
-      <div class="welcome panel">
-        <div>
-          <span class="eyebrow">لوحة الإدارة</span>
-          <h1>إدارة نتائج الطلاب</h1>
-          <p class="muted">استيراد النتائج ومراجعتها وتصديرها</p>
+        <div id="adminPanel" class="panel hidden">
+          <div class="section-head"><div><h2>إدارة الجامعة</h2><p class="muted">إنشاء حسابات الدكاترة والطلاب عن طريق الدعوات.</p></div></div>
+          <form id="inviteForm" class="form-grid">
+            <label>اسم المستخدم<input id="inviteName" required placeholder="الاسم الكامل"></label>
+            <label>البريد الإلكتروني<input id="inviteEmail" type="email" required placeholder="name@example.com"></label>
+            <label>نوع الحساب<select id="inviteRole"><option value="teacher">دكتور</option><option value="student">طالب</option></select></label>
+            <button class="btn primary" type="submit">إنشاء دعوة</button>
+          </form>
+          <div id="inviteResult" class="invite-result hidden"></div>
         </div>
-        <button id="logoutAdmin" class="outline">تسجيل الخروج</button>
-      </div>
 
-      <section class="panel" aria-labelledby="announcementAdminTitle">
-        <h2 id="announcementAdminTitle">إدارة الإعلانات</h2>
-        <p class="muted">اكتب إعلاناً وسيظهر في صفحة تسجيل الدخول لجميع الزوار.</p>
+        <div id="teacherPanel" class="panel hidden">
+          <div class="section-head"><div><h2>إنشاء محاضرة</h2><p class="muted">أنشئ غرفة وشارك رمز الدخول مع طلابك.</p></div></div>
+          <form id="roomForm" class="form-grid">
+            <label>عنوان المحاضرة<input id="roomTitle" required placeholder="مثال: مقدمة في قواعد البيانات"></label>
+            <label>المقرر / القسم<input id="roomCourse" placeholder="نظم المعلومات"></label>
+            <button class="btn primary" type="submit">إنشاء المحاضرة</button>
+          </form>
+          <div id="createdRoom" class="invite-result hidden"></div>
+        </div>
 
-        <form id="announcementForm">
-          <label for="announcementTitle">عنوان الإعلان</label>
-          <input id="announcementTitle" maxlength="120" required placeholder="مثال: إعلان مهم بشأن النتائج">
-
-          <label for="announcementBody">نص الإعلان</label>
-          <textarea id="announcementBody" rows="4" maxlength="5000" required placeholder="اكتب تفاصيل الإعلان هنا..."></textarea>
-
-          <button id="publishAnnouncementButton" class="primary" type="submit">نشر الإعلان</button>
-        </form>
-
-        <p id="announcementAdminMessage" class="message" role="status"></p>
-        <div class="divider"></div>
-
-        <h3>الإعلانات المنشورة</h3>
-        <div id="adminAnnouncements" aria-live="polite">
-          <p class="muted">جارٍ تحميل الإعلانات...</p>
+        <div id="studentPanel" class="panel hidden">
+          <h2>الانضمام إلى محاضرة</h2>
+          <form id="joinForm" class="join-form">
+            <label>رمز المحاضرة<input id="entryCode" required maxlength="6" placeholder="مثال: 482731"></label>
+            <button class="btn primary" type="submit">انضمام الآن</button>
+          </form>
+          <div id="studentRooms" class="room-list"></div>
         </div>
       </section>
 
-      <div class="panel">
-        <h2>استيراد ملف Excel</h2>
-        <p class="muted">
-          الأعمدة الأساسية: رقم الطالب، اسم الطالب، التخصص.
-          وبقية البيانات والمقررات اختيارية.
-        </p>
-
-        <div class="upload-row">
-          <input id="excelFile" type="file" accept=".xlsx,.xls">
-          <button id="importButton" class="primary">استيراد النتائج</button>
+      <section id="classroomView" class="hidden">
+        <div class="class-head">
+          <div><span class="eyebrow">قاعة المحاضرة</span><h2 id="classTitle">المحاضرة</h2><p id="classMeta" class="muted"></p></div>
+          <div class="class-actions"><span class="live-dot">مباشر</span><button id="endRoomBtn" class="btn danger hidden">إنهاء المحاضرة</button><button id="leaveBtn" class="btn outline">مغادرة</button></div>
         </div>
-
-        <p id="importMessage" class="message" role="status"></p>
-
-        <div id="previewWrap" class="table-wrap hidden">
-          <h3>معاينة أول 10 سجلات</h3>
-          <table id="previewTable"></table>
+        <div class="class-layout">
+          <section class="board-panel panel">
+            <div class="toolbar">
+              <button data-tool="pen" class="tool active" title="قلم">✎</button>
+              <button data-tool="eraser" class="tool" title="ممحاة">⌫</button>
+              <input id="penColor" type="color" value="#172b22" aria-label="لون القلم">
+              <input id="penSize" type="range" min="1" max="18" value="3" aria-label="حجم القلم">
+              <button id="clearBoard" class="tool" title="مسح السبورة">مسح</button>
+              <span id="boardStatus" class="muted tiny">السبورة جاهزة</span>
+            </div>
+            <div class="canvas-wrap"><canvas id="whiteboard"></canvas></div>
+            <div class="board-footer"><span>تتم مزامنة الرسم مع الحاضرين</span><span id="writerStatus"></span></div>
+          </section>
+          <aside class="side-column">
+            <div class="panel audio-panel">
+              <h3>الصوت المباشر</h3>
+              <div id="audioState" class="audio-state">جارٍ الاتصال...</div>
+              <button id="micBtn" class="btn primary full">تشغيل الميكروفون</button>
+              <button id="unlockAudioBtn" class="btn primary full hidden">تفعيل الصوت</button>
+              <button id="requestSpeakBtn" class="btn outline full">طلب التحدث</button>
+              <p class="tiny muted">يستطيع الدكتور التحدث، ويحتاج الطالب إلى موافقة الدكتور لتفعيل الميكروفون.</p>
+            </div>
+            <div id="requestsPanel" class="panel hidden"><h3>طلبات التحدث</h3><div id="requestsList"></div></div>
+            <div class="panel"><h3>المشاركون</h3><div id="participantsCount" class="count">—</div><div id="participantsList" class="participant-list"></div></div>
+            <div id="boardAccessPanel" class="panel hidden"><h3>صلاحيات السبورة</h3><div id="writersList"></div></div>
+          </aside>
         </div>
-      </div>
+        <div id="classMessage" class="message"></div>
+      </section>
+    </main>
+    <footer>© <span id="year"></span> كلية الأبيض للعلوم والتقانة · جميع الحقوق محفوظة</footer>
+  </div>
+  <script>
+/* Fill these values from Firebase Console > Project settings > Your apps. */
+const API_URL = "https://script.google.com/macros/s/AKfycbz6Rr62k2YU3PkDM0Oe5pL6P2GTJnKhmIJlU-Qz9t7l0CEwOi4ynpncLsGhaV88eTw-4Q/exec";
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBAbSMOUmmWcfxblfsFw1w6071fYscMmyg",
+  authDomain: "interactive-classroom-7915f.firebaseapp.com",
+  databaseURL: "https://interactive-classroom-7915f-default-rtdb.firebaseio.com",
+  projectId: "interactive-classroom-7915f",
+  storageBucket: "interactive-classroom-7915f.firebasestorage.app",
+  messagingSenderId: "1059629011627",
+  appId: "1:1059629011627:web:2074dd1f17bdfb64295dee",
+  measurementId: "G-J830Z5VX1W"
+};
 
-      <div class="panel">
-        <div class="section-head">
-          <div>
-            <h2>سجلات الطلاب</h2>
-            <p class="muted">الطلاب المعتمدون في النظام</p>
-          </div>
-        </div>
+let auth, db, currentUser=null, idToken=null, profile=null, currentRoom=null, isActivating=false, sessionLoadPromise=null;
+let livekitRoom=null, boardRef=null, roomRef=null, writersRef=null, permissionRef=null;
+let boardCanvas, ctx, drawing=false, lastPoint=null, strokeBuffer=[], strokeStyle=null, lastStrokeFlush=0;
+let studentMicApproved=false, reconnectingAudio=false;
+let tool="pen", canWrite=false, isTeacher=false, boardScale={x:1,y:1};
 
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>الرقم الجامعي</th>
-                <th>اسم الطالب</th>
-                <th>التخصص</th>
-                <th>الفصل</th>
-                <th>النتيجة</th>
-                <th>حالة الحساب</th>
-              </tr>
-            </thead>
-            <tbody id="studentsTable">
-              <tr><td colspan="6">جارٍ التحميل...</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-  </main>
+/* متغيرات مزامنة السبورة */
+let boardEventsCache=[];
+let boardEventKeys=new Set();
+let boardChildAdded=null;
+let boardResizeHandler=null;
+let boardCssWidth=1;
+let boardCssHeight=1;
 
-  <footer>Student Results PRO · نظام إلكتروني لإدارة النتائج</footer>
+const $=id=>document.getElementById(id);
+const call=(name,...args)=>fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({fn:name,args:args})})
+  .then(r=>r.json())
+  .then(r=>{ if(!r.ok) throw new Error(r.error||"خطأ غير معروف"); return r.result; });
 
-  <script src="firebase-config.js?v=3.0.2"></script>
-  <script src="app.js?v=3.0.2"></script>
+function show(id){
+  ["loginView","dashboardView","classroomView"].forEach(x=>$(x).classList.toggle("hidden",x!==id));
+}
+
+function msg(id,text,error=true){
+  $(id).textContent=text||"";
+  $(id).style.color=error?"#c34444":"#147a48";
+}
+
+function setBadge(t,ok=false){
+  $("connectionBadge").textContent=t;
+  $("connectionBadge").style.background=ok?"#eaf6ef":"#f0f2f1";
+  $("connectionBadge").style.color=ok?"#147a48":"#718078";
+}
+
+function initFirebase(){
+  if(FIREBASE_CONFIG.apiKey.startsWith("YOUR_") || FIREBASE_CONFIG.projectId.startsWith("YOUR_"))
+    throw new Error("استبدل قيم Firebase التجريبية في JavaScript.html ببيانات مشروعك أولاً.");
+
+  if(!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+  auth=firebase.auth();
+  db=firebase.database();
+}
+
+window.addEventListener("load",()=>{
+  $("year").textContent=new Date().getFullYear();
+
+  try{
+    initFirebase();
+    setBadge("Firebase جاهز",true);
+
+    auth.onAuthStateChanged(async u=>{
+      if(u){
+        currentUser=u;
+        if(!isActivating) await refreshSession();
+      }else{
+        currentUser=null;
+        idToken=null;
+        profile=null;
+        show("loginView");
+      }
+    });
+  }catch(e){
+    msg("loginMessage",e.message);
+  }
+
+  bindEvents();
+});
+
+function bindEvents(){
+  $("loginForm").addEventListener("submit",login);
+  $("activateForm").addEventListener("submit",activateAccount);
+  $("showActivateBtn").onclick=()=>$("activateForm").classList.toggle("hidden");
+  $("logoutBtn").onclick=()=>auth.signOut();
+
+  const signOutActivation=$("signOutActivation");
+  if(signOutActivation) signOutActivation.onclick=()=>auth.signOut();
+
+  $("inviteForm").addEventListener("submit",createInvite);
+  $("roomForm").addEventListener("submit",createClass);
+  $("joinForm").addEventListener("submit",joinClass);
+  $("leaveBtn").onclick=leaveClass;
+  $("endRoomBtn").onclick=endCurrentRoom;
+  $("micBtn").onclick=toggleMic;
+  $("requestSpeakBtn").onclick=requestSpeak;
+  $("clearBoard").onclick=clearBoard;
+  $("unlockAudioBtn").onclick=unlockAudio;
+
+  document.querySelectorAll("[data-tool]").forEach(b=>{
+    b.onclick=()=>{
+      tool=b.dataset.tool;
+      document.querySelectorAll("[data-tool]").forEach(x=>x.classList.toggle("active",x===b));
+    };
+  });
+
+  $("penColor").onchange=()=>{};
+  $("penSize").oninput=()=>{};
+}
+
+function withTimeout(promise,ms,message){
+  let timer;
+  return Promise.race([
+    promise,
+    new Promise((_,reject)=>{
+      timer=setTimeout(()=>reject(new Error(message)),ms);
+    })
+  ]).finally(()=>clearTimeout(timer));
+}
+
+async function login(e){
+  e.preventDefault();
+
+  if(!auth){
+    msg("loginMessage","تعذر تهيئة Firebase. تحقق من إعدادات المشروع واتصال الإنترنت.");
+    return;
+  }
+
+  const email=$("email").value.trim();
+  const password=$("password").value;
+
+  if(!email||!password){
+    msg("loginMessage","أدخل البريد الإلكتروني وكلمة المرور.");
+    return;
+  }
+
+  msg("loginMessage","جارٍ الاتصال بـ Firebase والتحقق من بيانات الدخول...",false);
+
+  const submit=$("loginForm").querySelector('button[type="submit"]');
+  if(submit) submit.disabled=true;
+
+  try{
+    const result=await withTimeout(
+      auth.signInWithEmailAndPassword(email,password),
+      20000,
+      "انتهت مهلة تسجيل الدخول. تحقق من الإنترنت وإعدادات Firebase ثم حاول مجدداً."
+    );
+
+    currentUser=result.user;
+    msg("loginMessage","تم تسجيل الدخول بنجاح. جارٍ تحميل بيانات الحساب...",false);
+    await refreshSession();
+
+  }catch(err){
+    const code=err&&err.code?String(err.code):"";
+
+    const messages={
+      "auth/invalid-email":"صيغة البريد الإلكتروني غير صحيحة.",
+      "auth/user-disabled":"هذا الحساب معطل في Firebase Authentication.",
+      "auth/user-not-found":"لا يوجد حساب بهذا البريد في مشروع Firebase الحالي.",
+      "auth/wrong-password":"كلمة المرور غير صحيحة.",
+      "auth/invalid-credential":"بيانات الدخول غير صحيحة أو لم يتم قبولها.",
+      "auth/network-request-failed":"تعذر الاتصال بـ Firebase. تحقق من الإنترنت أو جرّب شبكة أخرى.",
+      "auth/too-many-requests":"محاولات كثيرة. انتظر قليلاً ثم حاول مجدداً.",
+      "auth/operation-not-allowed":"طريقة Email/Password غير مفعلة في Firebase Authentication."
+    };
+
+    msg("loginMessage",messages[code]||friendly(err));
+
+  }finally{
+    if(submit) submit.disabled=false;
+  }
+}
+
+async function activateAccount(e){
+  e.preventDefault();
+
+  msg("activateMessage","جارٍ إنشاء الحساب والتحقق من الدعوة...",false);
+
+  let createdUser=null;
+  isActivating=true;
+
+  try{
+    const email=$("activateEmail").value.trim().toLowerCase();
+    const password=$("activatePassword").value;
+    const code=$("invitationCode").value.trim().toUpperCase();
+
+    if(auth.currentUser && auth.currentUser.email.toLowerCase()===email)
+      createdUser=auth.currentUser;
+    else
+      createdUser=(await auth.createUserWithEmailAndPassword(email,password)).user;
+
+    currentUser=createdUser;
+
+    const token=await createdUser.getIdToken(true);
+    await call("redeemInvitation",token,code);
+
+    msg("activateMessage","تم تفعيل الحساب بنجاح. جارٍ فتح النظام...",false);
+
+    isActivating=false;
+    await refreshSession();
+
+  }catch(err){
+    isActivating=false;
+    msg("activateMessage",friendly(err)+" إذا تم إنشاء الحساب بالفعل، أعد إدخال البريد نفسه ورمز الدعوة الصحيح لإكمال التفعيل.");
+  }
+}
+
+async function refreshSession(){
+  if(sessionLoadPromise) return sessionLoadPromise;
+
+  sessionLoadPromise=(async()=>{
+    try{
+      msg("loginMessage","تم التحقق من Firebase. جارٍ تحميل ملف المستخدم من النظام...",false);
+
+      idToken=await withTimeout(
+        currentUser.getIdToken(true),
+        15000,
+        "تعذر الحصول على رمز التحقق من Firebase. أعد المحاولة."
+      );
+
+      const data=await withTimeout(
+        call("getAppData",idToken),
+        25000,
+        "تم تسجيل الدخول إلى Firebase لكن النظام لم يستجب عند تحميل بيانات المستخدم. تحقق من نشر Web App وصلاحيات الوصول إلى Firebase Realtime Database."
+      );
+
+      profile=data.user;
+      setBadge("متصل",true);
+      renderDashboard();
+      msg("loginMessage","",false);
+
+    }catch(e){
+      setBadge("تعذر التحقق");
+      show("loginView");
+      msg("loginMessage",friendly(e));
+
+      if(currentUser&&currentUser.email){
+        $("activateEmail").value=currentUser.email;
+        $("activateForm").classList.remove("hidden");
+      }
+
+    }finally{
+      sessionLoadPromise=null;
+    }
+  })();
+
+  return sessionLoadPromise;
+}
+
+function renderDashboard(){
+  show("dashboardView");
+
+  $("welcomeTitle").textContent="مرحباً، "+(profile.name||profile.email);
+
+  $("roleLabel").textContent=({
+    superadmin:"المدير العام",
+    teacher:"الدكتور",
+    student:"الطالب"
+  })[profile.role]||"مستخدم";
+
+  $("adminPanel").classList.toggle("hidden",profile.role!=="superadmin");
+  $("teacherPanel").classList.toggle("hidden",!["teacher","superadmin"].includes(profile.role));
+  $("studentPanel").classList.toggle("hidden",profile.role!=="student");
+
+  if(profile.role==="student") renderOpenRooms();
+}
+
+async function renderOpenRooms(){
+  try{
+    const data=await call("getAppData",idToken);
+    const rooms=data.activeRooms||[];
+
+    $("studentRooms").innerHTML=rooms.length
+      ?rooms.map(r=>`<div class="room-chip">${esc(r.title)} · ${esc(r.teacherName||"")}</div>`).join("")
+      :"<span class='muted tiny'>لا توجد محاضرات نشطة حالياً.</span>";
+
+  }catch(e){}
+}
+
+async function createInvite(e){
+  e.preventDefault();
+
+  try{
+    const r=await call(
+      "createInvitation",
+      idToken,
+      $("inviteEmail").value,
+      $("inviteRole").value,
+      $("inviteName").value
+    );
+
+    $("inviteResult").classList.remove("hidden");
+    $("inviteResult").innerHTML=
+      `تم إنشاء دعوة لـ <b>${esc(r.name)}</b> (${esc(r.email)}).<br>
+      رمز الدعوة: <strong>${esc(r.code)}</strong><br>
+      أرسل الرمز للمستخدم. عليه إنشاء حساب Firebase بنفس البريد ثم إدخال الرمز في صفحة تفعيل الحساب.`;
+
+  }catch(err){
+    $("inviteResult").classList.remove("hidden");
+    $("inviteResult").textContent=friendly(err);
+  }
+}
+
+async function createClass(e){
+  e.preventDefault();
+
+  try{
+    const r=await call("createRoom",idToken,$("roomTitle").value,$("roomCourse").value);
+
+    $("createdRoom").classList.remove("hidden");
+    $("createdRoom").innerHTML=
+      `تم إنشاء المحاضرة: <b>${esc(r.title)}</b><br>
+      رمز الدخول: <strong style="font-size:25px;color:#147a48">${esc(r.entryCode)}</strong><br>
+      <button class="btn primary" id="openCreatedRoom">فتح المحاضرة</button>`;
+
+    $("openCreatedRoom").onclick=()=>enterRoom(r.entryCode);
+
+  }catch(err){
+    $("createdRoom").classList.remove("hidden");
+    $("createdRoom").textContent=friendly(err);
+  }
+}
+
+async function joinClass(e){
+  e.preventDefault();
+  await enterRoom($("entryCode").value);
+}
+
+async function enterRoom(code){
+  try{
+    const joined=await call("joinRoom",idToken,code);
+    currentRoom=joined.room;
+
+    /*
+      لا نستخدم onDisconnect().remove() هنا:
+      قواعد Firebase الحالية لا تمنح العميل صلاحية الكتابة داخل attendees.
+      الانضمام وتحديث الحضور تتم معالجتهما من الخادم.
+    */
+
+    isTeacher=["teacher","superadmin"].includes(profile.role);
+    studentMicApproved=false;
+
+    show("classroomView");
+
+    $("classTitle").textContent=currentRoom.title;
+    $("classMeta").textContent=
+      (currentRoom.course||"")+
+      (currentRoom.teacherName?" · "+currentRoom.teacherName:"");
+
+    $("requestsPanel").classList.toggle("hidden",!isTeacher);
+    $("boardAccessPanel").classList.toggle("hidden",!isTeacher);
+    $("endRoomBtn").classList.toggle("hidden",!isTeacher);
+    $("requestSpeakBtn").classList.toggle("hidden",isTeacher);
+
+    $("requestSpeakBtn").disabled=false;
+    $("micBtn").disabled=!isTeacher;
+    $("micBtn").textContent=isTeacher
+      ?"تشغيل الميكروفون"
+      :"الميكروفون بانتظار موافقة الدكتور";
+
+    setupBoard();
+    subscribeRoom();
+
+    await connectLiveKit(false);
+
+  }catch(e){
+    alert(friendly(e));
+  }
+}
+
+/* =========================================================
+   السبورة التفاعلية - دعم أحجام الشاشات المختلفة
+   ========================================================= */
+
+function setupBoard(){
+  boardCanvas=$("whiteboard");
+
+  if(!boardCanvas){
+    console.error("لم يتم العثور على عنصر whiteboard.");
+    return;
+  }
+
+  ctx=boardCanvas.getContext("2d");
+
+  if(!ctx){
+    console.error("تعذر إنشاء Canvas context.");
+    return;
+  }
+
+  /* منع تكرار مستمعي Firebase عند إعادة دخول الفصل */
+  if(boardRef && boardChildAdded){
+    boardRef.off("child_added",boardChildAdded);
+  }
+
+  if(boardResizeHandler){
+    window.removeEventListener("resize",boardResizeHandler);
+  }
+
+  boardEventsCache=[];
+  boardEventKeys=new Set();
+
+  drawing=false;
+  lastPoint=null;
+  strokeBuffer=[];
+  strokeStyle=null;
+
+  boardCanvas.style.touchAction="none";
+
+  /*
+    ضبط حجم Canvas الفعلي حسب حجم العنصر وكثافة الشاشة.
+    الرسم يتم بوحدات CSS pixels، وليس بوحدات البكسل الفعلية.
+  */
+  resizeBoardCanvas();
+
+  boardResizeHandler=()=>{
+    resizeBoardCanvas();
+  };
+
+  window.addEventListener("resize",boardResizeHandler);
+
+  if(window.visualViewport){
+    window.visualViewport.addEventListener("resize",boardResizeHandler);
+  }
+
+  const point=e=>{
+    const r=boardCanvas.getBoundingClientRect();
+
+    return {
+      x:e.clientX-r.left,
+      y:e.clientY-r.top
+    };
+  };
+
+  boardCanvas.onpointerdown=e=>{
+    if(!canWrite) return;
+
+    e.preventDefault();
+
+    drawing=true;
+    lastPoint=point(e);
+    strokeBuffer=[lastPoint];
+    lastStrokeFlush=Date.now();
+
+    strokeStyle={
+      color:tool==="eraser"?"#ffffff":$("penColor").value,
+      size:tool==="eraser"
+        ?Math.max(18,Number($("penSize").value)*4)
+        :Number($("penSize").value)
+    };
+
+    try{
+      boardCanvas.setPointerCapture(e.pointerId);
+    }catch(err){}
+  };
+
+  boardCanvas.onpointermove=e=>{
+    if(!drawing||!canWrite) return;
+
+    e.preventDefault();
+
+    const p=point(e);
+
+    paintSegment(
+      lastPoint,
+      p,
+      strokeStyle.color,
+      strokeStyle.size
+    );
+
+    lastPoint=p;
+    strokeBuffer.push(p);
+
+    if(Date.now()-lastStrokeFlush>=100){
+      flushStroke(false);
+    }
+  };
+
+  const finishStroke=()=>{
+    if(!drawing) return;
+
+    flushStroke(true);
+
+    drawing=false;
+    lastPoint=null;
+    strokeBuffer=[];
+    strokeStyle=null;
+  };
+
+  boardCanvas.onpointerup=finishStroke;
+  boardCanvas.onpointercancel=finishStroke;
+  boardCanvas.onlostpointercapture=finishStroke;
+
+  canWrite=isTeacher;
+  updateWriterStatus();
+
+  boardRef=db.ref("rooms/"+currentRoom.roomId+"/boardEvents");
+
+  /*
+    استقبال الأحداث الجديدة.
+    يتم حفظ الأحداث محلياً حتى نستطيع إعادة رسمها عند تغيير حجم الشاشة.
+  */
+  boardChildAdded=snap=>{
+    const key=snap.key;
+    const ev=snap.val();
+
+    if(!ev||!key) return;
+    if(boardEventKeys.has(key)) return;
+
+    boardEventKeys.add(key);
+    boardEventsCache.push({
+      key:key,
+      event:ev
+    });
+
+    /*
+      إذا كان الحدث صادراً من المستخدم الحالي فقد تم رسمه محلياً بالفعل.
+      نحتفظ به في الذاكرة لإعادة الرسم لاحقاً، دون رسمه مرتين.
+    */
+    if(ev.uid && currentUser && ev.uid===currentUser.uid){
+      return;
+    }
+
+    drawBoardEvent(ev);
+  };
+
+  const boardReadError=error=>{
+    console.error("Board Firebase read error:",error);
+
+    const message="تعذر استقبال الكتابة من السبورة: "+
+      (error&&error.message?error.message:"تحقق من صلاحيات Firebase.");
+
+    if($("boardStatus")) $("boardStatus").textContent=message;
+    if($("classMessage")) msg("classMessage",message);
+  };
+
+  boardRef.limitToLast(500).on(
+    "child_added",
+    boardChildAdded,
+    boardReadError
+  );
+
+  if(isTeacher){
+    writersRef=db.ref("rooms/"+currentRoom.roomId+"/writers");
+    writersRef.on("value",renderWriters);
+
+  }else{
+    permissionRef=db.ref(
+      "rooms/"+currentRoom.roomId+"/writers/"+currentUser.uid
+    );
+
+    permissionRef.on("value",s=>{
+      canWrite=s.val()===true;
+      updateWriterStatus();
+    });
+  }
+}
+
+/*
+  تغيير حجم Canvas مع الاحتفاظ بالرسم.
+  بعد ضبط الحجم الجديد تتم إعادة تشغيل أحداث السبورة المحفوظة.
+*/
+function resizeBoardCanvas(){
+  if(!boardCanvas||!ctx) return;
+
+  const rect=boardCanvas.getBoundingClientRect();
+
+  if(rect.width<=0||rect.height<=0) return;
+
+  boardCssWidth=rect.width;
+  boardCssHeight=rect.height;
+
+  const dpr=Math.max(1,window.devicePixelRatio||1);
+
+  const newWidth=Math.max(1,Math.round(rect.width*dpr));
+  const newHeight=Math.max(1,Math.round(rect.height*dpr));
+
+  if(boardCanvas.width!==newWidth||boardCanvas.height!==newHeight){
+    boardCanvas.width=newWidth;
+    boardCanvas.height=newHeight;
+  }
+
+  /*
+    تحويل نظام الرسم إلى CSS pixels.
+    هذا يمنع اختلاف كثافة البكسلات بين Android واللابتوب من التأثير
+    في مواقع الخطوط وسماكتها.
+  */
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+
+  boardScale={
+    x:rect.width,
+    y:rect.height
+  };
+
+  redrawBoard();
+}
+
+/* مسح اللوحة وإعادة رسم الأحداث بترتيبها */
+function redrawBoard(){
+  if(!ctx) return;
+
+  ctx.save();
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.clearRect(0,0,boardCanvas.width,boardCanvas.height);
+  ctx.restore();
+
+  const dpr=Math.max(1,window.devicePixelRatio||1);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+
+  boardEventsCache.forEach(item=>{
+    drawBoardEvent(item.event);
+  });
+}
+
+/*
+  تحويل إحداثيات الحدث إلى أبعاد شاشة الجهاز الحالي.
+
+  الأحداث الجديدة:
+  coordMode = normalized
+  x و y بين 0 و 1.
+
+  الأحداث القديمة:
+  يتم استخدام width و height إن كانا موجودين.
+  وإذا لم يكونا موجودين، يتم التعامل معها كإحداثيات بكسل قديمة.
+*/
+function convertBoardPoint(point,ev){
+  if(!point) return null;
+
+  let x=Number(point.x);
+  let y=Number(point.y);
+
+  if(!Number.isFinite(x)||!Number.isFinite(y)) return null;
+
+  if(ev.coordMode==="normalized"){
+    x=x*boardCssWidth;
+    y=y*boardCssHeight;
+
+  }else if(
+    Number(ev.width)>0 &&
+    Number(ev.height)>0
+  ){
+    x=(x/Number(ev.width))*boardCssWidth;
+    y=(y/Number(ev.height))*boardCssHeight;
+  }
+
+  return {x:x,y:y};
+}
+
+function drawBoardEvent(ev){
+  if(!ev||!ctx) return;
+
+  if(ev.type==="clear"){
+    ctx.clearRect(0,0,boardCssWidth,boardCssHeight);
+    return;
+  }
+
+  if(ev.type==="line"){
+    const a=convertBoardPoint(ev.a,ev);
+    const b=convertBoardPoint(ev.b,ev);
+
+    if(a&&b){
+      paintSegment(a,b,ev.color,ev.size);
+    }
+
+    return;
+  }
+
+  if(ev.type==="path"){
+    if(!Array.isArray(ev.points)||!ev.points.length) return;
+
+    const points=ev.points
+      .map(p=>convertBoardPoint(p,ev))
+      .filter(Boolean);
+
+    drawPath(points,ev.color,ev.size);
+  }
+}
+
+function paintSegment(a,b,color,size){
+  if(!a||!b||!ctx) return;
+
+  ctx.save();
+  ctx.strokeStyle=color||"#172b22";
+  ctx.lineWidth=Number(size)||3;
+  ctx.lineCap="round";
+  ctx.lineJoin="round";
+
+  ctx.beginPath();
+  ctx.moveTo(a.x,a.y);
+  ctx.lineTo(b.x,b.y);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawPath(points,color,size){
+  if(!Array.isArray(points)||!points.length||!ctx) return;
+
+  ctx.save();
+  ctx.strokeStyle=color||"#172b22";
+  ctx.fillStyle=color||"#172b22";
+  ctx.lineWidth=Number(size)||3;
+  ctx.lineCap="round";
+  ctx.lineJoin="round";
+
+  if(points.length===1){
+    ctx.beginPath();
+    ctx.arc(
+      points[0].x,
+      points[0].y,
+      Math.max(1,(Number(size)||3)/2),
+      0,
+      Math.PI*2
+    );
+    ctx.fill();
+
+  }else{
+    ctx.beginPath();
+    ctx.moveTo(points[0].x,points[0].y);
+
+    for(let i=1;i<points.length;i++){
+      ctx.lineTo(points[i].x,points[i].y);
+    }
+
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+/*
+  إرسال الكتابة إلى Firebase بإحداثيات نسبية.
+  هذا هو التغيير الأساسي الذي يعالج اختلاف حجم شاشة اللابتوب والهاتف.
+*/
+function flushStroke(force=false){
+  if(!boardRef||!strokeStyle||!strokeBuffer||!strokeBuffer.length) return;
+
+  if(strokeBuffer.length<2&&!force) return;
+
+  const rect=boardCanvas.getBoundingClientRect();
+
+  if(rect.width<=0||rect.height<=0) return;
+
+  const normalizedPoints=strokeBuffer.map(p=>({
+    x:p.x/rect.width,
+    y:p.y/rect.height
+  }));
+
+  const event={
+    type:"path",
+    coordMode:"normalized",
+    points:normalizedPoints,
+    width:rect.width,
+    height:rect.height,
+    color:strokeStyle.color,
+    size:strokeStyle.size,
+    uid:currentUser.uid,
+    at:Date.now()
+  };
+
+  boardRef.push(event).catch(error=>{
+    console.error("Board write error:",error);
+
+    if($("boardStatus")){
+      $("boardStatus").textContent=
+        "تعذر إرسال الكتابة إلى الطلاب. تحقق من صلاحيات Firebase.";
+    }
+  });
+
+  /*
+    الاحتفاظ بالنقطة الأخيرة لاستكمال الخط إذا كان الإرسال جزئياً.
+  */
+  if(!force&&lastPoint){
+    strokeBuffer=[lastPoint];
+  }else{
+    strokeBuffer=[];
+  }
+
+  lastStrokeFlush=Date.now();
+}
+
+function clearBoard(){
+  if(!isTeacher) return;
+
+  if(!confirm("هل تريد مسح السبورة للجميع؟")) return;
+
+  if(!boardRef) return;
+
+  boardRef.push({
+    type:"clear",
+    uid:currentUser.uid,
+    at:Date.now()
+  }).catch(error=>{
+    console.error("Board clear error:",error);
+    alert("تعذر مسح السبورة لدى الجميع. تحقق من صلاحيات Firebase.");
+  });
+}
+
+function updateWriterStatus(){
+  if($("writerStatus")){
+    $("writerStatus").textContent=canWrite
+      ?"لديك صلاحية الكتابة"
+      :"المشاهدة فقط";
+  }
+
+  if(boardCanvas){
+    boardCanvas.style.cursor=canWrite?"crosshair":"default";
+  }
+}
+
+/* =========================================================
+   الحضور وطلبات التحدث
+   ========================================================= */
+
+function subscribeRoom(){
+  roomRef=db.ref("rooms/"+currentRoom.roomId);
+
+  roomRef.child("attendees").on("value",s=>{
+    const v=s.val()||{};
+    const a=Object.values(v);
+
+    $("participantsCount").textContent=a.length;
+
+    $("participantsList").innerHTML=a.map(x=>
+      `<div class="person">
+        <span>
+          <i class="participant-avatar">${esc((x.name||"?").slice(0,1))}</i>
+          ${esc(x.name||"مشارك")}
+        </span>
+        <small>${x.role==="teacher"?"دكتور":x.role==="student"?"طالب":"إدارة"}</small>
+      </div>`
+    ).join("");
+  });
+
+  roomRef.child("speakRequests").on("value",s=>{
+    const r=(s.val()||{})[currentUser.uid];
+
+    if(isTeacher){
+      renderRequests(s.val()||{});
+
+    }else if(r&&r.status==="approved"&&!studentMicApproved){
+      enableStudentMicPermission();
+
+    }else if(r&&r.status!=="approved"&&studentMicApproved){
+      revokeStudentMicPermission();
+    }
+
+    if(!isTeacher&&r&&r.status==="rejected"){
+      $("requestSpeakBtn").disabled=false;
+    }
+  });
+}
+
+function renderRequests(items){
+  const list=Object.values(items).filter(x=>x.status==="pending");
+
+  $("requestsList").innerHTML=list.length
+    ?list.map(x=>
+      `<div class="request-item">
+        <b>${esc(x.name)}</b><br>
+        <button class="btn primary" data-approve="${esc(x.uid)}">موافقة</button>
+        <button class="btn outline" data-reject="${esc(x.uid)}">رفض</button>
+      </div>`
+    ).join("")
+    :"<span class='muted tiny'>لا توجد طلبات معلقة.</span>";
+
+  document.querySelectorAll("[data-approve]").forEach(b=>{
+    b.onclick=()=>decide(b.dataset.approve,true);
+  });
+
+  document.querySelectorAll("[data-reject]").forEach(b=>{
+    b.onclick=()=>decide(b.dataset.reject,false);
+  });
+}
+
+async function decide(uid,ok){
+  try{
+    await call("decideSpeakRequest",idToken,currentRoom.roomId,uid,ok);
+  }catch(e){
+    alert(friendly(e));
+  }
+}
+
+function renderWriters(s){
+  const v=s.val()||{};
+
+  $("writersList").innerHTML=Object.entries(v).map(([uid,allowed])=>
+    `<div class="person">
+      <span>${esc(uid.slice(0,8))}</span>
+      <button class="btn outline" data-writer="${esc(uid)}" data-allowed="${!allowed}">
+        ${allowed?"سحب الإذن":"السماح"}
+      </button>
+    </div>`
+  ).join("")||"<span class='muted tiny'>لا توجد صلاحيات إضافية.</span>";
+
+  document.querySelectorAll("[data-writer]").forEach(b=>{
+    b.onclick=async()=>{
+      await call(
+        "setBoardPermission",
+        idToken,
+        currentRoom.roomId,
+        b.dataset.writer,
+        b.dataset.allowed==="true"
+      );
+    };
+  });
+}
+
+async function requestSpeak(){
+  try{
+    await call("requestToSpeak",idToken,currentRoom.roomId);
+
+    $("audioState").textContent="تم إرسال طلب التحدث إلى الدكتور.";
+    $("requestSpeakBtn").disabled=true;
+
+  }catch(e){
+    msg("classMessage",friendly(e));
+  }
+}
+
+/* =========================================================
+   LiveKit - الصوت المباشر
+   ========================================================= */
+
+let audioRetryTimer=null;
+
+async function connectLiveKit(allowStudentPublish){
+  clearTimeout(audioRetryTimer);
+  try{
+    if(!window.LivekitClient) throw new Error("تعذر تحميل مكتبة LiveKit.");
+
+    const result=await call("getLiveKitToken",idToken,currentRoom.roomId,!!allowStudentPublish);
+    if(!result||!result.url||!result.token)
+      throw new Error("لم يتم استلام عنوان LiveKit أو رمز الاتصال من الخادم.");
+    if(!String(result.url).startsWith("wss://"))
+      throw new Error("عنوان LiveKit غير صحيح. يجب أن يبدأ بـ wss://");
+
+    if(livekitRoom){
+      const old=livekitRoom;
+      livekitRoom=null;
+      await old.disconnect();
+    }
+
+    const room=new LivekitClient.Room({adaptiveStream:true,dynacast:true});
+    livekitRoom=room;
+
+    room.on(LivekitClient.RoomEvent.TrackSubscribed,(track)=>{
+      if(track.kind!=="audio") return;
+      const el=track.attach();
+      el.autoplay=true;
+      el.playsInline=true;
+      document.body.appendChild(el);
+    });
+
+    room.on(LivekitClient.RoomEvent.TrackUnsubscribed,(track)=>{
+      track.detach().forEach(el=>el.remove());
+    });
+
+    room.on(LivekitClient.RoomEvent.AudioPlaybackStatusChanged,()=>{
+      $("unlockAudioBtn").classList.toggle("hidden",room.canPlaybackAudio);
+    });
+
+    room.on(LivekitClient.RoomEvent.Disconnected,()=>{
+      if(room!==livekitRoom||!currentRoom) return;
+      $("audioState").textContent="انقطع الاتصال الصوتي، جارٍ إعادة الاتصال...";
+      audioRetryTimer=setTimeout(()=>{
+        if(currentRoom) connectLiveKit(studentMicApproved);
+      },2000);
+    });
+
+    await room.connect(result.url,result.token);
+    await room.startAudio().catch(()=>{});
+
+    $("unlockAudioBtn").classList.toggle("hidden",room.canPlaybackAudio);
+    $("audioState").textContent=room.canPlaybackAudio
+      ?"متصل بالصوت المباشر"
+      :"اضغط «تفعيل الصوت» لسماع المحاضرة";
+
+    if(isTeacher){
+      $("micBtn").textContent="تشغيل الميكروفون";
+      $("micBtn").disabled=false;
+    }else{
+      $("micBtn").disabled=!studentMicApproved;
+      $("micBtn").textContent=studentMicApproved
+        ?"تشغيل ميكروفون الطالب"
+        :"الميكروفون بانتظار موافقة الدكتور";
+    }
+
+  }catch(e){
+    $("audioState").textContent="تعذر الاتصال الصوتي: "+friendly(e);
+    $("micBtn").disabled=true;
+  }
+}
+
+async function unlockAudio(){
+  if(!livekitRoom) return;
+  try{ await livekitRoom.startAudio(); }
+  catch(e){ alert("تعذر تفعيل الصوت: "+friendly(e)); }
+  $("unlockAudioBtn").classList.toggle("hidden",livekitRoom.canPlaybackAudio);
+}
+
+async function enableStudentMicPermission(){
+  if(isTeacher||studentMicApproved||reconnectingAudio) return;
+
+  reconnectingAudio=true;
+
+  try{
+    studentMicApproved=true;
+
+    await connectLiveKit(true);
+
+    $("audioState").textContent="وافق الدكتور. يمكنك تشغيل الميكروفون الآن.";
+    $("micBtn").disabled=false;
+    $("micBtn").textContent="تشغيل ميكروفون الطالب";
+
+  }finally{
+    reconnectingAudio=false;
+  }
+}
+
+async function revokeStudentMicPermission(){
+  if(isTeacher||!studentMicApproved||reconnectingAudio) return;
+
+  reconnectingAudio=true;
+
+  try{
+    studentMicApproved=false;
+
+    await connectLiveKit(false);
+
+    $("audioState").textContent="تم إيقاف صلاحية التحدث. يمكنك الاستماع فقط.";
+    $("micBtn").disabled=true;
+    $("micBtn").textContent="الميكروفون بانتظار موافقة الدكتور";
+
+  }finally{
+    reconnectingAudio=false;
+  }
+}
+
+async function toggleMic(){
+  if(!livekitRoom||(!isTeacher&&!studentMicApproved)) return;
+
+  try{
+    const enabled=livekitRoom.localParticipant.isMicrophoneEnabled;
+
+    await livekitRoom.localParticipant.setMicrophoneEnabled(!enabled);
+
+    $("micBtn").textContent=enabled
+      ?(isTeacher?"تشغيل الميكروفون":"تشغيل ميكروفون الطالب")
+      :"إيقاف الميكروفون";
+
+    $("audioState").textContent=enabled
+      ?"الميكروفون متوقف"
+      :(isTeacher?"الدكتور يتحدث الآن":"الطالب يتحدث الآن");
+
+  }catch(e){
+    const embedded=window.self!==window.top;
+    alert("تعذر استخدام الميكروفون: "+friendly(e)+
+      (embedded?"\n\nالصفحة تعمل داخل إطار، وقد يمنع ذلك الوصول إلى الميكروفون.":""));
+  }
+}
+
+/* =========================================================
+   إنهاء المحاضرة والخروج
+   ========================================================= */
+
+async function endCurrentRoom(){
+  if(!currentRoom||!isTeacher||
+     !confirm("هل تريد إنهاء المحاضرة وإغلاق رمز الدخول للجميع؟")) return;
+
+  try{
+    await call("endRoom",idToken,currentRoom.roomId);
+    await leaveClass();
+    alert("تم إنهاء المحاضرة.");
+
+  }catch(e){
+    alert(friendly(e));
+  }
+}
+
+async function leaveClass(){
+  const r=livekitRoom;
+  livekitRoom=null;
+  if(r) await r.disconnect();
+
+  if(boardRef){
+    if(boardChildAdded){
+      boardRef.off("child_added",boardChildAdded);
+    }
+    boardRef.off();
+  }
+
+  if(roomRef) roomRef.off();
+  if(writersRef) writersRef.off();
+  if(permissionRef) permissionRef.off();
+
+  /*
+    لا نحاول حذف attendee من المتصفح لأن قواعد Firebase الحالية
+    لا تسمح للعميل بالكتابة داخل attendees.
+  */
+
+  if(boardResizeHandler){
+    window.removeEventListener("resize",boardResizeHandler);
+
+    if(window.visualViewport){
+      window.visualViewport.removeEventListener("resize",boardResizeHandler);
+    }
+  }
+
+  if(boardCanvas){
+    boardCanvas.onpointerdown=null;
+    boardCanvas.onpointermove=null;
+    boardCanvas.onpointerup=null;
+    boardCanvas.onpointercancel=null;
+    boardCanvas.onlostpointercapture=null;
+  }
+
+  boardRef=null;
+  boardChildAdded=null;
+  roomRef=null;
+  writersRef=null;
+  permissionRef=null;
+  boardResizeHandler=null;
+
+  boardEventsCache=[];
+  boardEventKeys.clear();
+
+  currentRoom=null;
+  studentMicApproved=false;
+  drawing=false;
+
+  show("dashboardView");
+}
+
+function friendly(e){
+  return (e&&e.message?e.message:String(e)).replace(/^Error:\s*/,"");
+}
+
+function esc(v){
+  return String(v??"").replace(/[&<>"']/g,c=>({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  }[c]));
+}
+</script>
 </body>
 </html>
