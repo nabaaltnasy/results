@@ -99,6 +99,27 @@
           </form>
           <div id="studentRooms" class="room-list"></div>
         </div>
+
+        <div id="schedulePanel" class="panel">
+          <div class="section-head"><div><h2>جدول المحاضرات</h2><p class="muted">المحاضرات القادمة وأوقاتها.</p></div></div>
+          <form id="scheduleForm" class="form-grid hidden">
+            <label>عنوان المحاضرة<input id="schTitle" required placeholder="مثال: مقدمة في قواعد البيانات"></label>
+            <label>المقرر<input id="schCourse" placeholder="نظم المعلومات"></label>
+            <label>البداية<input id="schStart" type="datetime-local" required></label>
+            <label>النهاية<input id="schEnd" type="datetime-local" required></label>
+            <button class="btn primary" type="submit">إضافة إلى الجدول</button>
+          </form>
+          <div id="scheduleMessage" class="message"></div>
+          <div id="scheduleList" class="room-list"></div>
+        </div>
+
+        <div id="adminRoomsPanel" class="panel hidden">
+          <div class="section-head">
+            <div><h2>كل المحاضرات</h2><p class="muted">يمكن للمدير حذف أي محاضرة.</p></div>
+            <button id="refreshRoomsBtn" class="btn outline" type="button">تحديث</button>
+          </div>
+          <div id="adminRoomsList" class="room-list"></div>
+        </div>
       </section>
 
       <section id="classroomView" class="hidden">
@@ -140,7 +161,7 @@
   </div>
   <script>
 /* Fill these values from Firebase Console > Project settings > Your apps. */
-const API_URL = "https://script.google.com/macros/s/AKfycbz6Rr62k2YU3PkDM0Oe5pL6P2GTJnKhmIJlU-Qz9t7l0CEwOi4ynpncLsGhaV88eTw-4Q/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbwYEYUtIppQ6Rnj-mWbE7mbONF5oUr3CXPNmytRQGOrb3n_c_xtUqKDccRWNZ43lhjBEg/exec";
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyBAbSMOUmmWcfxblfsFw1w6071fYscMmyg",
   authDomain: "interactive-classroom-7915f.firebaseapp.com",
@@ -238,6 +259,8 @@ function bindEvents(){
   $("requestSpeakBtn").onclick=requestSpeak;
   $("clearBoard").onclick=clearBoard;
   $("unlockAudioBtn").onclick=unlockAudio;
+  $("scheduleForm").addEventListener("submit",createScheduleEntry);
+  $("refreshRoomsBtn").onclick=loadAdminRooms;
 
   document.querySelectorAll("[data-tool]").forEach(b=>{
     b.onclick=()=>{
@@ -405,6 +428,11 @@ function renderDashboard(){
   $("studentPanel").classList.toggle("hidden",profile.role!=="student");
 
   if(profile.role==="student") renderOpenRooms();
+
+  $("scheduleForm").classList.toggle("hidden",!["teacher","superadmin"].includes(profile.role));
+  $("adminRoomsPanel").classList.toggle("hidden",profile.role!=="superadmin");
+  loadSchedule();
+  if(profile.role==="superadmin") loadAdminRooms();
 }
 
 async function renderOpenRooms(){
@@ -502,6 +530,7 @@ async function enterRoom(code){
 
     setupBoard();
     subscribeRoom();
+    watchRoomStatus();
 
     await connectLiveKit(false);
 
@@ -675,7 +704,7 @@ function setupBoard(){
     if($("classMessage")) msg("classMessage",message);
   };
 
-  boardRef.limitToLast(500).on(
+  boardRef.on(
     "child_added",
     boardChildAdded,
     boardReadError
@@ -1231,6 +1260,12 @@ async function leaveClass(){
     boardRef.off();
   }
 
+  if(currentRoom){
+    const rr=db.ref("rooms/"+currentRoom.roomId);
+    rr.child("attendees").off();
+    rr.child("speakRequests").off();
+    rr.child("status").off();
+  }
   if(roomRef) roomRef.off();
   if(writersRef) writersRef.off();
   if(permissionRef) permissionRef.off();
@@ -1271,6 +1306,111 @@ async function leaveClass(){
   drawing=false;
 
   show("dashboardView");
+}
+
+
+/* =========================================================
+   الجدول الدراسي وإدارة المحاضرات
+   ========================================================= */
+
+function fmtDate(iso){
+  const d=new Date(iso);
+  return isNaN(d)?"":d.toLocaleString("ar",{dateStyle:"medium",timeStyle:"short"});
+}
+
+function watchRoomStatus(){
+  const st=db.ref("rooms/"+currentRoom.roomId+"/status");
+  st.on("value",s=>{
+    if(!currentRoom||s.val()==="live") return;
+    if(!isTeacher) alert("تم إنهاء المحاضرة.");
+    leaveClass();
+  });
+}
+
+async function loadSchedule(){
+  try{
+    const items=await call("listSchedule",idToken);
+    renderSchedule(items||[]);
+  }catch(e){
+    msg("scheduleMessage",friendly(e));
+  }
+}
+
+function renderSchedule(items){
+  const canDelete=s=>profile.role==="superadmin"||s.teacherUid===profile.uid;
+
+  $("scheduleList").innerHTML=items.length
+    ?items.map(s=>`<div class="room-chip">
+        <b>${esc(s.title)}</b>${s.course?" · "+esc(s.course):""}<br>
+        <small>${esc(s.teacherName)} · ${fmtDate(s.startsAt)} – ${fmtDate(s.endsAt)}</small>
+        ${canDelete(s)?` <button class="btn outline" data-del-sch="${esc(s.id)}">حذف</button>`:""}
+      </div>`).join("")
+    :"<span class='muted tiny'>لا توجد محاضرات مجدولة قادمة.</span>";
+
+  document.querySelectorAll("[data-del-sch]").forEach(b=>{
+    b.onclick=async()=>{
+      if(!confirm("هل تريد حذف هذا الموعد من الجدول؟")) return;
+      try{
+        await call("deleteSchedule",idToken,b.dataset.delSch);
+        loadSchedule();
+      }catch(e){
+        msg("scheduleMessage",friendly(e));
+      }
+    };
+  });
+}
+
+async function createScheduleEntry(e){
+  e.preventDefault();
+  msg("scheduleMessage","",false);
+
+  if(!$("schStart").value||!$("schEnd").value){
+    msg("scheduleMessage","أدخل وقت البداية والنهاية.");
+    return;
+  }
+
+  try{
+    const startsAt=new Date($("schStart").value).toISOString();
+    const endsAt=new Date($("schEnd").value).toISOString();
+
+    await call("createSchedule",idToken,$("schTitle").value,$("schCourse").value,startsAt,endsAt);
+
+    $("scheduleForm").reset();
+    msg("scheduleMessage","تمت إضافة المحاضرة إلى الجدول.",false);
+    loadSchedule();
+  }catch(err){
+    msg("scheduleMessage",friendly(err));
+  }
+}
+
+async function loadAdminRooms(){
+  try{
+    const rooms=await call("listAllRooms",idToken);
+
+    $("adminRoomsList").innerHTML=rooms.length
+      ?rooms.map(r=>`<div class="room-chip">
+          <b>${esc(r.title)}</b>${r.course?" · "+esc(r.course):""}<br>
+          <small>${esc(r.teacherName)} · ${r.status==="live"?"مباشرة":"منتهية"} · رمز ${esc(r.entryCode)}</small>
+          <button class="btn danger" data-del-room="${esc(r.roomId)}">حذف</button>
+        </div>`).join("")
+      :"<span class='muted tiny'>لا توجد محاضرات.</span>";
+
+    document.querySelectorAll("[data-del-room]").forEach(b=>{
+      b.onclick=()=>deleteRoomAdmin(b.dataset.delRoom);
+    });
+  }catch(e){
+    $("adminRoomsList").textContent=friendly(e);
+  }
+}
+
+async function deleteRoomAdmin(roomId){
+  if(!confirm("حذف المحاضرة نهائياً؟ إذا كانت مباشرة فسيتم إنهاؤها أولاً.")) return;
+  try{
+    await call("deleteRoom",idToken,roomId);
+    loadAdminRooms();
+  }catch(e){
+    alert(friendly(e));
+  }
 }
 
 function friendly(e){
