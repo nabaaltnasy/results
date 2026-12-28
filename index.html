@@ -24,6 +24,28 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/livekit-client@2.5.8/dist/livekit-client.umd.min.js"></script>
+<style>
+.board-fill .class-head{margin-bottom:12px}
+.board-fill main{padding:14px 14px 0}
+.board-fill footer{display:none}
+.board-fill .class-layout{grid-template-columns:minmax(0,1fr)}
+.board-fill .board-panel{min-height:0;height:calc(100vh - 175px)}
+.board-fill .canvas-wrap{min-height:0}
+.board-fill.is-teacher .class-layout{grid-template-columns:minmax(0,1fr) 300px}
+.board-fill.is-student .board-panel{height:calc(100vh - 210px)}
+.board-fill.is-student .side-column{position:fixed;left:12px;right:12px;bottom:12px;z-index:6;display:flex;gap:10px;margin:0}
+.board-fill.is-student .side-column .panel{margin:0;flex:1;box-shadow:none}
+@media(max-width:850px){.board-fill.is-teacher .class-layout{grid-template-columns:1fr}}
+</style>
+<style>
+#toastBox{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:100;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:min(92vw,460px)}
+.toast{background:#1b3025;color:#fff;padding:12px 16px;border-radius:12px;font-size:13px;line-height:1.7;box-shadow:0 10px 30px rgba(0,0,0,.25);animation:toastIn .25s ease;max-width:100%;text-align:center}
+@keyframes toastIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+#confirmBox{position:fixed;inset:0;background:rgba(10,25,18,.45);display:flex;align-items:center;justify-content:center;z-index:110;padding:16px}
+#confirmBox .card{background:#fff;border-radius:16px;padding:22px;max-width:380px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.2)}
+#confirmBox p{margin:0 0 18px;font-size:14px;line-height:1.8;color:#1b3025}
+#confirmBox .actions{display:flex;gap:10px;justify-content:flex-end}
+</style>
 </head>
 <body>
   <div class="app">
@@ -150,7 +172,7 @@
               <p class="tiny muted">يستطيع الدكتور التحدث، ويحتاج الطالب إلى موافقة الدكتور لتفعيل الميكروفون.</p>
             </div>
             <div id="requestsPanel" class="panel hidden"><h3>طلبات التحدث</h3><div id="requestsList"></div></div>
-            <div class="panel"><h3>المشاركون</h3><div id="participantsCount" class="count">—</div><div id="participantsList" class="participant-list"></div></div>
+            <div id="participantsPanel" class="panel"><h3>المشاركون</h3><div id="participantsCount" class="count">—</div><div id="participantsList" class="participant-list"></div></div>
             <div id="boardAccessPanel" class="panel hidden"><h3>صلاحيات السبورة</h3><div id="writersList"></div></div>
           </aside>
         </div>
@@ -161,7 +183,7 @@
   </div>
   <script>
 /* Fill these values from Firebase Console > Project settings > Your apps. */
-const API_URL = "https://script.google.com/macros/s/AKfycbyMcD9xteJptZgxm6uO0vD06CcmmCjXADGXk-iox6ipgpLkYa8DR1NOxBKNWSZNtbtFqQ/exec";
+const API_URL ="https://script.google.com/macros/s/AKfycbzDfnWUxorehz6lQ46HGYedQAkBFQGffsZUbWkdYDpJBUM77v0nsYBbnGV3IVcJUbJgxw/exec";
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyBAbSMOUmmWcfxblfsFw1w6071fYscMmyg",
   authDomain: "interactive-classroom-7915f.firebaseapp.com",
@@ -172,7 +194,6 @@ const FIREBASE_CONFIG = {
   appId: "1:1059629011627:web:2074dd1f17bdfb64295dee",
   measurementId: "G-J830Z5VX1W"
 };
-
 let auth, db, currentUser=null, idToken=null, profile=null, currentRoom=null, isActivating=false, sessionLoadPromise=null;
 let livekitRoom=null, boardRef=null, roomRef=null, writersRef=null, permissionRef=null;
 let boardCanvas, ctx, drawing=false, lastPoint=null, strokeBuffer=[], strokeStyle=null, lastStrokeFlush=0;
@@ -518,6 +539,11 @@ async function enterRoom(code){
       (currentRoom.teacherName?" · "+currentRoom.teacherName:"");
 
     $("requestsPanel").classList.toggle("hidden",!isTeacher);
+    $("participantsPanel").classList.toggle("hidden",!isTeacher);
+    $("classroomView").classList.add("board-fill");
+    $("classroomView").classList.toggle("is-teacher",isTeacher);
+    $("classroomView").classList.toggle("is-student",!isTeacher);
+    teacherMicOn=false;
     $("boardAccessPanel").classList.toggle("hidden",!isTeacher);
     $("endRoomBtn").classList.toggle("hidden",!isTeacher);
     $("requestSpeakBtn").classList.toggle("hidden",isTeacher);
@@ -535,7 +561,7 @@ async function enterRoom(code){
     await connectLiveKit(false);
 
   }catch(e){
-    alert(friendly(e));
+    notify(friendly(e));
   }
 }
 
@@ -687,7 +713,7 @@ function setupBoard(){
       إذا كان الحدث صادراً من المستخدم الحالي فقد تم رسمه محلياً بالفعل.
       نحتفظ به في الذاكرة لإعادة الرسم لاحقاً، دون رسمه مرتين.
     */
-    if(ev.uid && currentUser && ev.uid===currentUser.uid){
+    if(ev.uid && currentUser && ev.uid===currentUser.uid && ev.type!=="clear"){
       return;
     }
 
@@ -949,10 +975,10 @@ function flushStroke(force=false){
   lastStrokeFlush=Date.now();
 }
 
-function clearBoard(){
+async function clearBoard(){
   if(!isTeacher) return;
 
-  if(!confirm("هل تريد مسح السبورة للجميع؟")) return;
+  if(!await askConfirm("هل تريد مسح السبورة للجميع؟")) return;
 
   if(!boardRef) return;
 
@@ -962,7 +988,7 @@ function clearBoard(){
     at:Date.now()
   }).catch(error=>{
     console.error("Board clear error:",error);
-    alert("تعذر مسح السبورة لدى الجميع. تحقق من صلاحيات Firebase.");
+    notify("تعذر مسح السبورة لدى الجميع. تحقق من صلاحيات Firebase.");
   });
 }
 
@@ -985,7 +1011,7 @@ function updateWriterStatus(){
 function subscribeRoom(){
   roomRef=db.ref("rooms/"+currentRoom.roomId);
 
-  roomRef.child("attendees").on("value",s=>{
+  if(isTeacher) roomRef.child("attendees").on("value",s=>{
     const v=s.val()||{};
     const a=Object.values(v);
 
@@ -1047,7 +1073,7 @@ async function decide(uid,ok){
   try{
     await call("decideSpeakRequest",idToken,currentRoom.roomId,uid,ok);
   }catch(e){
-    alert(friendly(e));
+    notify(friendly(e));
   }
 }
 
@@ -1130,6 +1156,24 @@ async function connectLiveKit(allowStudentPublish){
       $("unlockAudioBtn").classList.toggle("hidden",room.canPlaybackAudio);
     });
 
+    room.on(LivekitClient.RoomEvent.DataReceived,(payload)=>{
+      try{
+        const m=JSON.parse(new TextDecoder().decode(payload));
+        if(m&&m.type==="teacherMic") onTeacherMic(!!m.on);
+      }catch(e){}
+    });
+
+    room.on(LivekitClient.RoomEvent.ParticipantConnected,()=>{
+      if(isTeacher) sendTeacherMicState();
+    });
+
+    room.on(LivekitClient.RoomEvent.ParticipantDisconnected,(p)=>{
+      if(!isTeacher&&currentRoom&&p.identity===currentRoom.teacherUid){
+        teacherMicOn=false;
+        refreshStudentMicButton();
+      }
+    });
+
     room.on(LivekitClient.RoomEvent.Disconnected,()=>{
       if(room!==livekitRoom||!currentRoom) return;
       $("audioState").textContent="انقطع الاتصال الصوتي، جارٍ إعادة الاتصال...";
@@ -1165,7 +1209,7 @@ async function connectLiveKit(allowStudentPublish){
 async function unlockAudio(){
   if(!livekitRoom) return;
   try{ await livekitRoom.startAudio(); }
-  catch(e){ alert("تعذر تفعيل الصوت: "+friendly(e)); }
+  catch(e){ notify("تعذر تفعيل الصوت: "+friendly(e)); }
   $("unlockAudioBtn").classList.toggle("hidden",livekitRoom.canPlaybackAudio);
 }
 
@@ -1210,22 +1254,30 @@ async function revokeStudentMicPermission(){
 async function toggleMic(){
   if(!livekitRoom||(!isTeacher&&!studentMicApproved)) return;
 
+  const lp=livekitRoom.localParticipant;
+  const enabled=lp.isMicrophoneEnabled;
+
+  if(!isTeacher&&!enabled&&teacherMicOn){
+    notify("الدكتور يتحدث الآن. انتظر حتى ينتهي.");
+    return;
+  }
+
   try{
-    const enabled=livekitRoom.localParticipant.isMicrophoneEnabled;
+    await lp.setMicrophoneEnabled(!enabled);
 
-    await livekitRoom.localParticipant.setMicrophoneEnabled(!enabled);
-
-    $("micBtn").textContent=enabled
-      ?(isTeacher?"تشغيل الميكروفون":"تشغيل ميكروفون الطالب")
-      :"إيقاف الميكروفون";
-
-    $("audioState").textContent=enabled
-      ?"الميكروفون متوقف"
-      :(isTeacher?"الدكتور يتحدث الآن":"الطالب يتحدث الآن");
+    if(isTeacher){
+      teacherMicOn=!enabled;
+      sendTeacherMicState();
+      $("micBtn").textContent=enabled?"تشغيل الميكروفون":"إيقاف الميكروفون";
+      $("audioState").textContent=enabled?"الميكروفون متوقف":"الدكتور يتحدث الآن";
+    }else{
+      refreshStudentMicButton();
+      $("audioState").textContent=enabled?"الميكروفون متوقف":"الطالب يتحدث الآن";
+    }
 
   }catch(e){
     const embedded=window.self!==window.top;
-    alert("تعذر استخدام الميكروفون: "+friendly(e)+
+    notify("تعذر استخدام الميكروفون: "+friendly(e)+
       (embedded?"\n\nالصفحة تعمل داخل إطار، وقد يمنع ذلك الوصول إلى الميكروفون.":""));
   }
 }
@@ -1236,15 +1288,15 @@ async function toggleMic(){
 
 async function endCurrentRoom(){
   if(!currentRoom||!isTeacher||
-     !confirm("هل تريد إنهاء المحاضرة وإغلاق رمز الدخول للجميع؟")) return;
+     !await askConfirm("هل تريد إنهاء المحاضرة وإغلاق رمز الدخول للجميع؟")) return;
 
   try{
     await call("endRoom",idToken,currentRoom.roomId);
     await leaveClass();
-    alert("تم إنهاء المحاضرة.");
+    notify("تم إنهاء المحاضرة.");
 
   }catch(e){
-    alert(friendly(e));
+    notify(friendly(e));
   }
 }
 
@@ -1322,7 +1374,7 @@ function watchRoomStatus(){
   const st=db.ref("rooms/"+currentRoom.roomId+"/status");
   st.on("value",s=>{
     if(!currentRoom||s.val()==="live") return;
-    if(!isTeacher) alert("تم إنهاء المحاضرة.");
+    if(!isTeacher) notify("تم إنهاء المحاضرة.");
     leaveClass();
   });
 }
@@ -1349,7 +1401,7 @@ function renderSchedule(items){
 
   document.querySelectorAll("[data-del-sch]").forEach(b=>{
     b.onclick=async()=>{
-      if(!confirm("هل تريد حذف هذا الموعد من الجدول؟")) return;
+      if(!await askConfirm("هل تريد حذف هذا الموعد من الجدول؟")) return;
       try{
         await call("deleteSchedule",idToken,b.dataset.delSch);
         loadSchedule();
@@ -1404,13 +1456,90 @@ async function loadAdminRooms(){
 }
 
 async function deleteRoomAdmin(roomId){
-  if(!confirm("حذف المحاضرة نهائياً؟ إذا كانت مباشرة فسيتم إنهاؤها أولاً.")) return;
+  if(!await askConfirm("حذف المحاضرة نهائياً؟ إذا كانت مباشرة فسيتم إنهاؤها أولاً.")) return;
   try{
     await call("deleteRoom",idToken,roomId);
     loadAdminRooms();
   }catch(e){
-    alert(friendly(e));
+    notify(friendly(e));
   }
+}
+
+
+/* =========================================================
+   أولوية الدكتور في الكلام
+   ========================================================= */
+
+let teacherMicOn=false;
+
+function sendTeacherMicState(){
+  if(!livekitRoom||!isTeacher) return;
+  const data=new TextEncoder().encode(JSON.stringify({type:"teacherMic",on:teacherMicOn}));
+  livekitRoom.localParticipant.publishData(data,{reliable:true}).catch(()=>{});
+}
+
+function onTeacherMic(on){
+  if(isTeacher) return;
+  teacherMicOn=on;
+
+  if(on&&livekitRoom&&livekitRoom.localParticipant.isMicrophoneEnabled){
+    livekitRoom.localParticipant.setMicrophoneEnabled(false).catch(()=>{});
+  }
+
+  $("audioState").textContent=on?"الدكتور يتحدث الآن":"الدكتور متاح للحديث";
+  refreshStudentMicButton();
+}
+
+function refreshStudentMicButton(){
+  if(isTeacher) return;
+  const on=!!(livekitRoom&&livekitRoom.localParticipant.isMicrophoneEnabled);
+
+  if(!studentMicApproved){
+    $("micBtn").disabled=true;
+    $("micBtn").textContent="الميكروفون بانتظار موافقة الدكتور";
+    return;
+  }
+
+  $("micBtn").disabled=teacherMicOn&&!on;
+  $("micBtn").textContent=on
+    ?"إيقاف الميكروفون"
+    :(teacherMicOn?"الدكتور يتحدث الآن":"تشغيل ميكروفون الطالب");
+}
+
+
+/* =========================================================
+   رسائل داخل الصفحة بدلاً من نوافذ المتصفح
+   ========================================================= */
+
+function notify(text){
+  let box=document.getElementById("toastBox");
+  if(!box){
+    box=document.createElement("div");
+    box.id="toastBox";
+    document.body.appendChild(box);
+  }
+  const t=document.createElement("div");
+  t.className="toast";
+  t.textContent=String(text);
+  box.appendChild(t);
+  setTimeout(()=>t.remove(),3800);
+}
+
+function askConfirm(text){
+  return new Promise(resolve=>{
+    const wrap=document.createElement("div");
+    wrap.id="confirmBox";
+    wrap.innerHTML=`<div class="card">
+      <p>${esc(text)}</p>
+      <div class="actions">
+        <button class="btn outline" data-no>إلغاء</button>
+        <button class="btn primary" data-yes>موافق</button>
+      </div></div>`;
+    document.body.appendChild(wrap);
+    const done=v=>{ wrap.remove(); resolve(v); };
+    wrap.querySelector("[data-yes]").onclick=()=>done(true);
+    wrap.querySelector("[data-no]").onclick=()=>done(false);
+  });
 }
 
 function friendly(e){
