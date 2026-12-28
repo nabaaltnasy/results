@@ -273,7 +273,7 @@ window.addEventListener("load",()=>{
 
   try{
     initFirebase();
-    setBadge("Firebase جاهز",true);
+    setBadge("تم الإتصال بالخادم",true);
 
     auth.onAuthStateChanged(async u=>{
       if(u){
