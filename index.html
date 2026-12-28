@@ -81,7 +81,7 @@ body.board-fill #classroomView.is-teacher .side-column{flex-direction:column;max
   <div class="app">
     <header class="topbar">
       <div class="brand-mark">✦</div>
-      <div><strong>كلية الأبيض للعلوم والتقانة</strong><small>Interactive Classroom PRO</small></div>
+      <div><strong>نبع التناسي التعليمية</strong><small>تعليم أونلاين</small></div>
       <span id="connectionBadge" class="badge">غير متصل</span>
     </header>
 
@@ -90,16 +90,16 @@ body.board-fill #classroomView.is-teacher .side-column{flex-direction:column;max
         <div class="hero">
           <span class="eyebrow">منصة التعليم التفاعلي</span>
           <h1>تعليم مباشر،<br><em>وتفاعل بلا حدود.</em></h1>
-          <p>سبورة تفاعلية ومحاضرات صوتية مباشرة لطلاب وأساتذة الكلية.</p>
+          <p>سبورة تفاعلية ومحاضرات صوتية مباشرة</p>
           <div class="hero-points"><span>✓ سبورة مباشرة</span><span>✓ صوت تفاعلي</span><span>✓ دخول آمن برمز المحاضرة</span></div>
         </div>
         <div class="panel auth-panel">
           <h2>تسجيل الدخول</h2>
           <p class="muted">استخدم البريد الإلكتروني وكلمة المرور.</p>
           <form id="loginForm">
-            <label>البريد الإلكتروني<input id="email" type="email" required autocomplete="username" placeholder="name@example.com"></label>
+            <label>البريد الإلكتروني<input id="email" type="email" required autocomplete="username" placeholder="البريد الإلكتروني"></label>
             <label>كلمة المرور<input id="password" type="password" required autocomplete="current-password" placeholder="••••••••"></label>
-            <button class="btn primary full" type="submit">دخول إلى النظام</button>
+            <button class="btn primary full" type="submit">دخول</button>
           </form>
           <div id="loginMessage" class="message"></div>
           <div class="auth-switch"><button type="button" id="showActivateBtn" class="text-btn">لديك دعوة؟ إنشاء الحساب وتفعيله</button></div>
@@ -123,10 +123,10 @@ body.board-fill #classroomView.is-teacher .side-column{flex-direction:column;max
           <button id="logoutBtn" class="btn outline">تسجيل الخروج</button>
         </div>
         <div id="adminPanel" class="panel hidden">
-          <div class="section-head"><div><h2>إدارة الجامعة</h2><p class="muted">إنشاء حسابات الدكاترة والطلاب عن طريق الدعوات.</p></div></div>
+          <div class="section-head"><div><h2>إدارة المنصة التعليمية</h2><p class="muted">إنشاء حسابات الدكاترة والطلاب عن طريق الدعوات.</p></div></div>
           <form id="inviteForm" class="form-grid">
             <label>اسم المستخدم<input id="inviteName" required placeholder="الاسم الكامل"></label>
-            <label>البريد الإلكتروني<input id="inviteEmail" type="email" required placeholder="name@example.com"></label>
+            <label>البريد الإلكتروني<input id="inviteEmail" type="email" required placeholder="البريد الإلكتروني"></label>
             <label>نوع الحساب<select id="inviteRole"><option value="teacher">دكتور</option><option value="student">طالب</option></select></label>
             <button class="btn primary" type="submit">إنشاء دعوة</button>
           </form>
@@ -136,8 +136,8 @@ body.board-fill #classroomView.is-teacher .side-column{flex-direction:column;max
         <div id="teacherPanel" class="panel hidden">
           <div class="section-head"><div><h2>إنشاء محاضرة</h2><p class="muted">أنشئ غرفة وشارك رمز الدخول مع طلابك.</p></div></div>
           <form id="roomForm" class="form-grid">
-            <label>عنوان المحاضرة<input id="roomTitle" required placeholder="مثال: مقدمة في قواعد البيانات"></label>
-            <label>المقرر / القسم<input id="roomCourse" placeholder="نظم المعلومات"></label>
+            <label>عنوان المحاضرة<input id="roomTitle" required placeholder="عنوان المحاضرة"></label>
+            <label>المقرر / القسم<input id="roomCourse" placeholder="المقرر / القسم"></label>
             <button class="btn primary" type="submit">إنشاء المحاضرة</button>
           </form>
           <div id="createdRoom" class="invite-result hidden"></div>
@@ -155,7 +155,7 @@ body.board-fill #classroomView.is-teacher .side-column{flex-direction:column;max
         <div id="schedulePanel" class="panel">
           <div class="section-head"><div><h2>جدول المحاضرات</h2><p class="muted">المحاضرات القادمة وأوقاتها.</p></div></div>
           <form id="scheduleForm" class="form-grid hidden">
-            <label>عنوان المحاضرة<input id="schTitle" required placeholder="مثال: مقدمة في قواعد البيانات"></label>
+            <label>عنوان المحاضرة<input id="schTitle" required placeholder="عنوان المحاضرة"></label>
             <label>المقرر<input id="schCourse" placeholder="نظم المعلومات"></label>
             <label>البداية<input id="schStart" type="datetime-local" required></label>
             <label>النهاية<input id="schEnd" type="datetime-local" required></label>
@@ -167,7 +167,7 @@ body.board-fill #classroomView.is-teacher .side-column{flex-direction:column;max
 
         <div id="adminRoomsPanel" class="panel hidden">
           <div class="section-head">
-            <div><h2>كل المحاضرات</h2><p class="muted">يمكن للمدير حذف أي محاضرة.</p></div>
+            <div><h2>كل المحاضرات</h2><p class="muted dis"></p></div>
             <button id="refreshRoomsBtn" class="btn outline" type="button">تحديث</button>
           </div>
           <div id="adminRoomsList" class="room-list"></div>
@@ -209,7 +209,7 @@ body.board-fill #classroomView.is-teacher .side-column{flex-direction:column;max
         <div id="classMessage" class="message"></div>
       </section>
     </main>
-    <footer>© <span id="year"></span> كلية الأبيض للعلوم والتقانة · جميع الحقوق محفوظة</footer>
+    <footer><span id="year"></span>نبع التناسي</footer>
   </div>
   <script>
 /* Fill these values from Firebase Console > Project settings > Your apps. */
