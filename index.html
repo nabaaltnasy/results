@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#147a48">
-  <title>Interactive Classroom PRO</title>
+  <title>منصة نبع التناسي التعليمية</title>
   <style>
 @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap');
 :root{--green:#147a48;--green2:#0d6037;--pale:#eaf6ef;--bg:#f4f8f5;--ink:#1b3025;--muted:#718078;--line:#e2ebe5;--white:#fff;--red:#c34444;--shadow:0 14px 40px rgba(24,70,43,.08)}
@@ -351,7 +351,7 @@ async function login(e){
     return;
   }
 
-  msg("loginMessage","جارٍ الاتصال بـ Firebase والتحقق من بيانات الدخول...",false);
+  msg("loginMessage","جارٍ الاتصال بالخادم والتحقق من بيانات الدخول...",false);
 
   const submit=$("loginForm").querySelector('button[type="submit"]');
   if(submit) submit.disabled=true;
@@ -376,7 +376,7 @@ async function login(e){
       "auth/user-not-found":"لا يوجد حساب بهذا البريد في مشروع Firebase الحالي.",
       "auth/wrong-password":"كلمة المرور غير صحيحة.",
       "auth/invalid-credential":"بيانات الدخول غير صحيحة أو لم يتم قبولها.",
-      "auth/network-request-failed":"تعذر الاتصال بـ Firebase. تحقق من الإنترنت أو جرّب شبكة أخرى.",
+      "auth/network-request-failed":"تعذر الاتصال بـالخادم . تحقق من الإنترنت أو جرّب شبكة أخرى.",
       "auth/too-many-requests":"محاولات كثيرة. انتظر قليلاً ثم حاول مجدداً.",
       "auth/operation-not-allowed":"طريقة Email/Password غير مفعلة في Firebase Authentication."
     };
@@ -427,18 +427,18 @@ async function refreshSession(){
 
   sessionLoadPromise=(async()=>{
     try{
-      msg("loginMessage","تم التحقق من Firebase. جارٍ تحميل ملف المستخدم من النظام...",false);
+      msg("loginMessage","تم التحقق من الخادم . جارٍ تحميل ملف المستخدم من النظام...",false);
 
       idToken=await withTimeout(
         currentUser.getIdToken(true),
         15000,
-        "تعذر الحصول على رمز التحقق من Firebase. أعد المحاولة."
+        "تعذر الحصول على رمز التحقق من الخادم . أعد المحاولة."
       );
 
       const data=await withTimeout(
         call("getAppData",idToken),
         25000,
-        "تم تسجيل الدخول إلى Firebase لكن النظام لم يستجب عند تحميل بيانات المستخدم. تحقق من نشر Web App وصلاحيات الوصول إلى Firebase Realtime Database."
+        "تم تسجيل الدخول إلى الخادم لكن النظام لم يستجب عند تحميل بيانات المستخدم. تحقق من نشر Web App وصلاحيات الوصول إلى Firebase Realtime Database."
       );
 
       profile=data.user;
@@ -470,7 +470,7 @@ function renderDashboard(){
   $("welcomeTitle").textContent="مرحباً، "+(profile.name||profile.email);
 
   $("roleLabel").textContent=({
-    superadmin:"المدير العام",
+    superadmin:"نبع التناسي",
     teacher:"الدكتور",
     student:"الطالب"
   })[profile.role]||"مستخدم";
