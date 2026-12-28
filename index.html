@@ -46,6 +46,36 @@
 #confirmBox p{margin:0 0 18px;font-size:14px;line-height:1.8;color:#1b3025}
 #confirmBox .actions{display:flex;gap:10px;justify-content:flex-end}
 </style>
+<style>
+/* ===== إصلاح حجم السبورة ===== */
+body.board-fill .app{height:100dvh;min-height:0}
+body.board-fill main{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;padding:12px 14px 0}
+body.board-fill footer{display:none}
+
+body.board-fill #classroomView{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+body.board-fill #classroomView .class-layout{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:10px}
+
+/* السبورة تأخذ كل المساحة المتبقية */
+body.board-fill #classroomView .board-panel{flex:1 1 auto;min-height:0;height:auto;margin:0}
+body.board-fill #classroomView .canvas-wrap{flex:1 1 auto;min-height:240px;position:relative}
+/* الـcanvas بموضع مطلق: حجمه يتبع الحاوية ولا يؤثر فيها */
+body.board-fill #classroomView .canvas-wrap canvas{position:absolute;inset:0;width:100%;height:100%}
+
+/* لوحة الصوت والمشاركين في التدفق العادي وليست ثابتة */
+body.board-fill #classroomView .side-column{position:static;display:flex;gap:10px;margin:0;flex:0 0 auto;max-height:40dvh;overflow:auto}
+body.board-fill #classroomView .side-column .panel{margin:0;flex:1 1 0;box-shadow:none}
+
+/* الدكتور: سبورة وعمود جانبي */
+body.board-fill #classroomView.is-teacher .class-layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:minmax(0,1fr);gap:18px}
+body.board-fill #classroomView.is-teacher .side-column{flex-direction:column;max-height:none}
+
+@media(max-width:850px){
+  body.board-fill #classroomView.is-teacher .class-layout{display:flex;flex-direction:column}
+  body.board-fill #classroomView.is-teacher .board-panel{flex:0 0 62dvh}
+  body.board-fill #classroomView.is-teacher .side-column{flex-direction:row;flex-wrap:wrap;max-height:none}
+  body.board-fill #classroomView.is-teacher .side-column .panel{flex:1 1 150px}
+}
+</style>
 </head>
 <body>
   <div class="app">
@@ -205,6 +235,7 @@ let boardEventsCache=[];
 let boardEventKeys=new Set();
 let boardChildAdded=null;
 let boardResizeHandler=null;
+let boardObserver=null;
 let boardCssWidth=1;
 let boardCssHeight=1;
 
@@ -541,6 +572,7 @@ async function enterRoom(code){
     $("requestsPanel").classList.toggle("hidden",!isTeacher);
     $("participantsPanel").classList.toggle("hidden",!isTeacher);
     $("classroomView").classList.add("board-fill");
+    document.body.classList.add("board-fill");
     $("classroomView").classList.toggle("is-teacher",isTeacher);
     $("classroomView").classList.toggle("is-student",!isTeacher);
     teacherMicOn=false;
@@ -614,6 +646,13 @@ function setupBoard(){
   };
 
   window.addEventListener("resize",boardResizeHandler);
+
+  /* إعادة ضبط الـcanvas عند تغيّر حجم الحاوية لأي سبب (مثل تغيّر لوحة الصوت) */
+  if(boardObserver) boardObserver.disconnect();
+  if(window.ResizeObserver){
+    boardObserver=new ResizeObserver(()=>resizeBoardCanvas());
+    boardObserver.observe(boardCanvas.parentElement);
+  }
 
   if(window.visualViewport){
     window.visualViewport.addEventListener("resize",boardResizeHandler);
@@ -1356,6 +1395,9 @@ async function leaveClass(){
   currentRoom=null;
   studentMicApproved=false;
   drawing=false;
+
+  document.body.classList.remove("board-fill");
+  if(boardObserver){ boardObserver.disconnect(); boardObserver=null; }
 
   show("dashboardView");
 }
