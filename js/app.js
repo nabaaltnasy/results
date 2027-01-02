@@ -1,6 +1,6 @@
 /* Fill these values from Firebase Console > Project settings > Your apps. */
 const API_URL =
-  "https://script.google.com/macros/s/AKfycbzDfnWUxorehz6lQ46HGYedQAkBFQGffsZUbWkdYDpJBUM77v0nsYBbnGV3IVcJUbJgxw/exec";
+  "https://script.google.com/macros/s/AKfycbzz10lGQ_oFCbRC2hOR0RyMm1P247RA0ZcIOlUFN1K3n974g9fn-fch0UOvNOzOs_Gdsg/exec";
 let FIREBASE_CONFIG = null; // يُحمَّل من الخادم
 let auth,
   db,
