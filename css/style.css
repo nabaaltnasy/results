@@ -788,3 +788,17 @@ body.board-fill #classroomView:not(.is-teacher) .audio-panel .btn {
     min-height: 0;
   }
 }
+#recordingStatus.recording-active{
+  background:#fff0f0;
+  color:#b83c3c;
+  font-weight:800;
+}
+#recordingStatus.recording-active:before{
+  content:"●";
+  margin-left:8px;
+  color:#d33;
+  animation:recordPulse 1s infinite;
+}
+@keyframes recordPulse{
+  50%{opacity:.25}
+}
