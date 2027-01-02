@@ -788,6 +788,7 @@ body.board-fill #classroomView:not(.is-teacher) .audio-panel .btn {
     min-height: 0;
   }
 }
+
 #recordingStatus.recording-active{
   background:#fff0f0;
   color:#b83c3c;
@@ -801,4 +802,137 @@ body.board-fill #classroomView:not(.is-teacher) .audio-panel .btn {
 }
 @keyframes recordPulse{
   50%{opacity:.25}
+}
+
+/* ===== طبقة التجاوب: تعتمد على عرض قاعة المحاضرة وليس عرض الشاشة ===== */
+#classroomView {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+#classroomView .class-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+#classroomView .board-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 240px;
+  height: auto;
+  margin: 0;
+  padding: 10px;
+}
+#classroomView .toolbar {
+  flex: 0 0 auto;
+  padding: 2px 2px 8px;
+}
+#classroomView .canvas-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 180px;
+}
+#classroomView .canvas-wrap canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+#classroomView .board-footer {
+  flex: 0 0 auto;
+  padding: 6px 2px 0;
+}
+#classroomView .side-column {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  min-width: 0;
+  flex: 0 0 auto;
+}
+#classroomView .side-column .panel {
+  margin: 0;
+  min-width: 0;
+  box-shadow: none;
+}
+#classroomView .audio-panel {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 10px 12px;
+}
+#classroomView .audio-panel h3,
+#classroomView .audio-panel .tiny {
+  display: none;
+}
+#classroomView .audio-state {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 8px 10px;
+  font-size: 11px;
+}
+#classroomView .audio-panel .btn {
+  margin: 0;
+  padding: 9px 8px;
+  min-width: 0;
+}
+
+/* عرض واسع: السبورة والعمود الجانبي جنباً إلى جنب */
+@container (min-width: 720px) {
+  #classroomView .class-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    grid-template-rows: minmax(0, 1fr);
+    gap: 16px;
+    min-height: 320px;
+  }
+  #classroomView .board-panel {
+    min-height: 0;
+  }
+  #classroomView .side-column {
+    min-height: 0;
+    overflow: auto;
+  }
+}
+
+/* عرض ضيق (هاتف): السبورة فوق، واللوحات الجانبية تحتها */
+@container (max-width: 719px) {
+  #classroomView .side-column {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  #classroomView .side-column .panel {
+    flex: 1 1 150px;
+  }
+  #classroomView.is-teacher .side-column {
+    max-height: 24dvh;
+    overflow: auto;
+  }
+}
+
+/* شاشات قصيرة (هاتف أفقي) */
+@media (max-height: 520px) {
+  #classroomView .board-panel {
+    min-height: 150px;
+  }
+  #classroomView .class-head p {
+    display: none;
+  }
+}
+
+/* زر طلب التحدث: يبقى واضحاً */
+#requestSpeakBtn:disabled {
+  opacity: 1;
+  color: #718078;
+  border-style: dashed;
+  background: #f7faf8;
 }
